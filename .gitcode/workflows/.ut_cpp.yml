@@ -46,7 +46,7 @@ jobs:
           mkdir -p "${artifact_directory}"
           touch "${artifact_directory}/empty.run"
 
-          apt install -y git git-lfs
+          command -v git-lfs >/dev/null || apt install -y git git-lfs
           git lfs install
           git clone --no-tags --single-branch -b ${{ inputs.TARGET_BRANCH }} ${{ inputs.REMOTE_URL }} ${{ inputs.servicename }}
           cd ${{ inputs.servicename }}

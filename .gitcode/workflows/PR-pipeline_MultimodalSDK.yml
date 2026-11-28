@@ -168,16 +168,11 @@ stages:
         name: PR-SAST-check
         runs-on: [ self-hosted, x86, cpu=2 ]
         container:
-          image: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_x86:mindxdl_go1207_20251203
+          image: swr.cn-north-4.myhuaweicloud.com/atlas-ci/common:latest
           options: --user root
         steps:
-          - name: git upgrade
+          - name: git version
             run: |
-              apt-get update
-              apt-get install -y software-properties-common
-              add-apt-repository ppa:git-core/ppa -y
-              apt-get update
-              apt-get install -y git
               git --version
           - name: checkout
             uses: checkout
@@ -201,7 +196,7 @@ stages:
         if: ${{ jobs.Detect_file_changes.outputs.need_build == 'yes' }}
         uses: .gitcode/workflows/.build_job.yml
         with:
-          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:SDK_20260112_1"
+          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_image:multimodalsdk-aarch64-202611280402"
           runs_on_arch: "arm"
 
       UT_cpp:
@@ -209,7 +204,7 @@ stages:
         if: ${{ jobs.Detect_file_changes.outputs.need_build == 'yes' }}
         uses: .gitcode/workflows/.ut_cpp.yml
         with:
-          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:SDK_20260112_1"
+          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_image:multimodalsdk-aarch64-202611280402"
           runs_on_arch: "arm"
 
   stage_2:
@@ -221,7 +216,7 @@ stages:
         if : ${{ jobs.Detect_file_changes.outputs.need_build == 'yes' }}
         uses: .gitcode/workflows/.presmoke.yml
         with:
-          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:vllm-ascend_v0.23.0rc1"
+          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_image:multimodalsdk-presmoke-aarch64-202611280402"
           runs_on_arch: "arm"
 
 post:
