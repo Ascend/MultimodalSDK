@@ -45,7 +45,7 @@ Multimodal SDK provides the following installation methods: offline installation
 **Installation Notes**
 
 - You are advised to use the **same common user** to install and run CANN, the NPU driver and firmware, and Multimodal SDK.
-- Logs related to package installation, upgrade, uninstallation, and version query are saved to `~/log/mindxsdk/deployment.log`. Logs related to integrity verification, file extraction, and access through the `tar` command are saved to `~/log/makeself/makeself.log`. You can view these files for subsequent log tracking and auditing.
+- Logs related to package installation, upgrade, uninstallation, and version query are saved to `~/log/multimodal/deployment.log`. Logs related to integrity verification, file extraction, and access through the `tar` command are saved to `~/log/makeself/makeself.log`. You can view these files for subsequent log tracking and auditing.
 
 **Preparation**
 
@@ -85,7 +85,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh   # Default path, change it b
    sudo apt-get install -y coreutils
    ```
 
-   If `Verifying archive integrity... OK` is displayed, the package has passed the verification.
+   If `Verifying archive integrity... OK. All good.` is displayed, the package has passed the verification.
 
 5. Create the installation path for the Multimodal SDK package (optional).
 
@@ -320,7 +320,7 @@ Before the upgrade, confirm that a complete Multimodal SDK installation exists a
 4. Reload the environment variables and run the commands in [Installation Verification](#installation-verification).
 
 > [!NOTE]
-> During the upgrade, the installation program uninstalls the old version first and then installs the new version. If the upgrade fails, check `~/log/mindxsdk/deployment.log` to identify the cause.
+> During the upgrade, the installation program uninstalls the old version first and then installs the new version. If the upgrade fails, check `~/log/multimodal/deployment.log` to identify the cause.
 
 ### Upgrading the `Wheel` Package
 

@@ -45,7 +45,7 @@ Multimodal SDK 提供三种安装方式：离线安装（`run` 包 / `Wheel` 包
 **安装须知**
 
 - 建议使用**同一普通用户**完成 CANN、NPU 驱动固件及 Multimodal SDK 的安装与运行。
-- 软件包的安装、升级、卸载及版本查询相关的日志会保存至 `~/log/mindxsdk/deployment.log`；完整性校验、提取文件、tar 命令访问相关的日志会保存至 `~/log/makeself/makeself.log`。用户可查看相应文件，完成后续的日志跟踪及审计。
+- 软件包的安装、升级、卸载及版本查询相关的日志会保存至 `~/log/multimodal/deployment.log`；完整性校验、提取文件、tar 命令访问相关的日志会保存至 `~/log/makeself/makeself.log`。用户可查看相应文件，完成后续的日志跟踪及审计。
 
 **安装准备**
 
@@ -85,7 +85,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh   # 默认路径，请根据�
    sudo apt-get install -y coreutils
    ```
 
-   若显示 `Verifying archive integrity... OK`，说明软件包已通过校验。
+   若显示 `Verifying archive integrity... OK. All good.`，说明软件包已通过校验。
 
 5. 创建 Multimodal SDK 软件包的安装路径（可选）。
 
@@ -312,7 +312,7 @@ python3 -c "import mm; print('mm import: OK')"
 4. 重新加载环境变量并执行[安装验证](#安装验证)中的命令。
 
 > [!NOTE]
-> 升级过程中安装程序会先卸载旧版本再安装新版本。若升级失败，请查看 `~/log/mindxsdk/deployment.log` 定位原因。
+> 升级过程中安装程序会先卸载旧版本再安装新版本。若升级失败，请查看 `~/log/multimodal/deployment.log` 定位原因。
 
 ### `Wheel` 包升级
 
