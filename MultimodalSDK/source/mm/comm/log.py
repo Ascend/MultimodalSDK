@@ -18,11 +18,9 @@
 from enum import IntEnum
 import inspect
 import re
-import sys
-import types
 from datetime import datetime
-from typing import Callable, Optional
-from ..acc._impl import acc as _acc
+from typing import Callable
+from ..acc._impl import acc as _acc  # pylint: disable=no-name-in-module
 
 
 class LogLevel(IntEnum):
@@ -36,6 +34,24 @@ class LogLevel(IntEnum):
 class _Logger:
     _min_level: LogLevel = LogLevel.INFO
     _TIMESTAMP_WIDTH = 3
+    # pre-compiled once at class level: avoids rebuilding the char list and
+    # re-compiling the pattern on every log call
+    _INVALID_CHARS = [
+        '\n',
+        '\f',
+        '\r',
+        '\b',
+        '\t',
+        '\v',
+        '\u000d',
+        '\u000a',
+        '\u000c',
+        '\u000b',
+        '\u0009',
+        '\u0008',
+        '\u0007',
+    ]
+    _INVALID_CHARS_PATTERN = re.compile('[' + re.escape(''.join(_INVALID_CHARS)) + ']+')
 
     @staticmethod
     def _filter_invalid_chars(s: str) -> str:
@@ -47,13 +63,7 @@ class _Logger:
         Returns:
             str: _description_
         """
-        invalid_chars = [
-            '\n', '\f', '\r', '\b', '\t', '\v',
-            '\u000D', '\u000A', '\u000C', '\u000B',
-            '\u0009', '\u0008', '\u0007'
-        ]
-        pattern = '[' + re.escape(''.join(invalid_chars)) + ']+'
-        return re.sub(pattern, ' ', s)
+        return _Logger._INVALID_CHARS_PATTERN.sub(' ', s)
 
     @staticmethod
     def _default_log(level: LogLevel, message: str, file: str, line: int, function: str):
@@ -94,8 +104,9 @@ class _Logger:
             line (int): _description_ log generation line
             function (bytes): _description_ log generation function
         """
-        _Logger._log_callback(LogLevel(level), message.decode("utf-8"),
-                              file.decode("utf-8"), line, function.decode("utf-8"))
+        _Logger._log_callback(
+            LogLevel(level), message.decode("utf-8"), file.decode("utf-8"), line, function.decode("utf-8")
+        )
 
     @staticmethod
     def _log(level: 'LogLevel', message: str):
@@ -171,10 +182,9 @@ class _Logger:
 
 
 class _LogCallBackerAux(_acc.LogCallBacker):
-    """_summary_ acc log auxiliary callback class
+    """_summary_ acc log auxiliary callback class"""
 
-    """
-    def __init__(self):
+    def __init__(self):  # pylint: disable=useless-parent-delegation
         super().__init__()
 
     def log(self, level, msg, file, line, func):
