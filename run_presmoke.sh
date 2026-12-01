@@ -60,20 +60,20 @@ try:
     test_dirs = []
     test_files = []
 
+    # A config entry is a directory prefix when it ends with "/"; otherwise it
+    # names one file. Plain startswith() would let "AccSDK/CMakeLists.txt" match
+    # "AccSDK/CMakeLists.txtx" and "tools.py" match "tools.py.bak", so file
+    # entries have to be compared for equality, not by prefix.
+    def entry_matches(path, entry):
+        if entry.endswith('/'):
+            return path.startswith(entry)
+        return path == entry
+
     # Check if any file matches all_test patterns
     import fnmatch
     for f in changed_files:
         for pattern in all_test_patterns:
-            matched = False
-            if '*' in pattern:
-                # Any pattern with *, use fnmatch to handle all cases
-                if fnmatch.fnmatch(f, pattern):
-                    matched = True
-            else:
-                # No *, use prefix or exact match
-                if f.startswith(pattern) or f == pattern:
-                    matched = True
-
+            matched = fnmatch.fnmatch(f, pattern) if '*' in pattern else entry_matches(f, pattern)
             if matched:
                 run_all_test = True
                 break
@@ -97,7 +97,7 @@ try:
     # Check path_mapping
     for f in changed_files:
         for src_path, test_dir in path_mapping.items():
-            if f == src_path or f.startswith(src_path):
+            if entry_matches(f, src_path):
                 full_test_dir = os.path.join(SCRIPT_DIR, test_dir)
                 if full_test_dir not in test_dirs:
                     test_dirs.append(full_test_dir)
