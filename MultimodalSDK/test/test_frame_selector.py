@@ -490,6 +490,29 @@ class TestFindBoundary:
         left = clip_selector._find_boundary(feats, 15, direction='left')
         assert 0 <= left <= 15
 
+    def test_find_boundary_keeps_scanning_on_slow_drift(self, clip_selector):
+        # Adjacent frames stay within the threshold (max |delta cos| ~ 0.0076)
+        # while the ten-frame delta exceeds it (~0.0199). Both scans must keep
+        # walking to the video ends instead of stopping at a chunk boundary.
+        theta = 0.02
+        angles = torch.arange(40, dtype=torch.float64) * theta
+        feats = torch.stack([torch.cos(angles), torch.sin(angles)], dim=1)
+        clip_selector.image_similar_threshold = 0.015
+
+        assert clip_selector._find_left(feats, 20) == 0
+        assert clip_selector._find_right(feats, 20) == 39
+
+    def test_find_boundary_left_chunk_junction_returns_switching_frame(self, clip_selector):
+        # Scene A (frames 0-9) and scene B (frames 10-39) switch exactly on the
+        # boundary between the first and the second leftward chunk. The scan
+        # must return frame 10 (first frame of B), not frame 9 (last of A).
+        scene_a = torch.tensor([1.0, 0.0], dtype=torch.float64)
+        scene_b = torch.tensor([0.0, 1.0], dtype=torch.float64)
+        feats = torch.cat([scene_a.expand(10, 2), scene_b.expand(30, 2)], dim=0)
+        clip_selector.image_similar_threshold = 0.015
+
+        assert clip_selector._find_left(feats, 20) == 10
+
     def test_find_boundary_max_span(self, clip_selector):
         feats = _make_normalized_features(500)
         clip_selector.image_similar_threshold = 0.0

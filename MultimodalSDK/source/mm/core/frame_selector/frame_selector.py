@@ -330,25 +330,35 @@ class BaseFrameSelector(ABC):
             chunk_feats = image_features[start:end]
             sims = torch.cosine_similarity(anchor, chunk_feats, dim=1)
 
-            # Prepend previous chunk's tail similarity (or 1.0) to compute
-            # the gradient at the chunk boundary.
-            if prev_sim is not None:
-                extended_sims = torch.cat([torch.tensor([prev_sim], device=sims.device), sims])
+            # Pair the chunk with the anchor (first chunk) or with the previous
+            # chunk on the side that continues the scan, so that every gradient
+            # entry compares adjacent frames: a rightward scan keeps the anchor
+            # before the chunk, a leftward scan keeps it after the chunk.
+            neighbour = 1.0 if prev_sim is None else prev_sim
+            neighbour_sim = torch.tensor([neighbour], device=sims.device)
+            if direction == 'left':
+                extended_sims = torch.cat([sims, neighbour_sim])
             else:
-                extended_sims = torch.cat([torch.ones(1, device=sims.device), sims])
+                extended_sims = torch.cat([neighbour_sim, sims])
 
             # Detect scene change via similarity gradient.
             grad = torch.abs(torch.diff(extended_sims))
             exceed_mask = grad > self.image_similar_threshold
 
             if exceed_mask.any():
-                # Left: take the last exceeding point (closest to anchor).
-                # Right: take the first exceeding point (earliest boundary).
                 exceed_indices = torch.where(exceed_mask)[0]
-                rel_idx = exceed_indices[-1].item() + 1 if direction == 'left' else exceed_indices[0].item() + 1
-                return start + (rel_idx - 1)
+                if direction == 'left':
+                    # The last exceeding point is the one closest to the anchor.
+                    # It always denotes the frame on the anchor side of the pair,
+                    # including the inter-chunk pair (frame `end`), so the
+                    # boundary is the next frame in scan order.
+                    idx = exceed_indices[-1].item()
+                    return start + idx + 1
+                # The first exceeding point is the earliest boundary to the right.
+                return start + exceed_indices[0].item()
 
-            prev_sim = sims[-1].item() if direction == 'left' else sims[0].item()
+            # Remember the similarity that neighbours the next chunk.
+            prev_sim = sims[0].item() if direction == 'left' else sims[-1].item()
             current_pos += -step if direction == 'left' else step
             frames_scanned += step
 
