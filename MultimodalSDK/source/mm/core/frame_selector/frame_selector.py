@@ -862,9 +862,11 @@ class KFrameSelector(BaseFrameSelector):
         key_right_id = self._find_right(image_features, first_idx)
         interval_frames = list(range(key_left_id, key_right_id + 1))
 
-        # Select top-2 frames by similarity within the interval
+        # Select up to two frames by similarity within the interval, capped by
+        # the caller's budget so that `sample_num` stays an upper bound.
+        take = min(2, len(interval_frames), sample_num)
         sims_in_interval = query_similarities[interval_frames]
-        _, top_local_idx = torch.topk(sims_in_interval, min(2, len(interval_frames)))
+        _, top_local_idx = torch.topk(sims_in_interval, take)
         for local_idx in top_local_idx:
             selected_indices.append(interval_frames[local_idx])
 
