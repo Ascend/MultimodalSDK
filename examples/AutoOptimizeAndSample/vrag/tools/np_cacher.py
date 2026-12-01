@@ -314,6 +314,11 @@ class _NumpyLRUCache(CacherBase):
         return self.cache[key]
 
     def put(self, key: str, data: Any) -> None:
+        if self.capacity <= 0:
+            # A non-positive capacity means "cache disabled". Returning here
+            # keeps put() a no-op instead of evicting from an empty cache,
+            # which raised KeyError on the first insertion.
+            return
         if key in self.cache:
             self.cache.move_to_end(key)
         elif len(self.cache) >= self.capacity:
