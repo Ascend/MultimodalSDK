@@ -120,8 +120,15 @@ except Exception as e:
     print(traceback.format_exc())
 "
 
-        RESULT=$(python3 -c "$PYTHON_SCRIPT" "$SCRIPT_DIR" 2>&1)
+        # `set -e` aborts on a failed command substitution, which would skip the
+        # "Failed to determine test strategy" fallback below and exit before any
+        # test runs. Capture the exit status instead so the fallback is reachable.
+        PY_STATUS=0
+        RESULT=$(python3 -c "$PYTHON_SCRIPT" "$SCRIPT_DIR" 2>&1) || PY_STATUS=$?
         FIRST_LINE=$(echo "$RESULT" | head -1)
+        if [ "$PY_STATUS" -ne 0 ]; then
+            FIRST_LINE="python_error"
+        fi
 
         if [ "$FIRST_LINE" = "all_test" ]; then
             echo "[INFO] All test trigger matched - will run all tests"
@@ -199,23 +206,14 @@ TEST_PASSED=true
 
 if [ "$RUN_ALL_TESTS" = true ]; then
     echo "[INFO] Running all test cases"
-    python3 -m pytest "$PRESMOKE_DIR/mm_acc/" -v
-    if [ $? -ne 0 ]; then
-        TEST_PASSED=false
-    fi
+    python3 -m pytest "$PRESMOKE_DIR/mm_acc/" -v || TEST_PASSED=false
 elif [ ${#TEST_TARGETS[@]} -gt 0 ]; then
     echo "[INFO] Running specific test targets:"
-    python3 -m pytest "${TEST_TARGETS[@]}" -v
-    if [ $? -ne 0 ]; then
-        TEST_PASSED=false
-    fi
+    python3 -m pytest "${TEST_TARGETS[@]}" -v || TEST_PASSED=false
 else
     echo "[WARNING] No test targets found, but RUN_ALL_TESTS is false - this should not happen"
     echo "[INFO] Will run all tests as fallback"
-    python3 -m pytest "$PRESMOKE_DIR/mm_acc/" -v
-    if [ $? -ne 0 ]; then
-        TEST_PASSED=false
-    fi
+    python3 -m pytest "$PRESMOKE_DIR/mm_acc/" -v || TEST_PASSED=false
 fi
 
 if [ "$TEST_PASSED" = true ]; then
