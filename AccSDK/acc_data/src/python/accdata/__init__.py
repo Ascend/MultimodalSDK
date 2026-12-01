@@ -25,8 +25,7 @@ lib_file = "lib_accdata.so"
 lib_path = os.path.join(current_dir, lib_file)
 if not os.path.exists(lib_path):
     raise FileNotFoundError(
-        f"Shared library not found at: {lib_path}\n"
-        f"Current directory contents: {os.listdir(package_dir)}"
+        f"Shared library not found at: {lib_path}\nCurrent directory contents: {os.listdir(current_dir)}"
     )
 try:
     lib = ctypes.CDLL(lib_path)
@@ -34,9 +33,9 @@ except Exception as e:
     raise RuntimeError(f"Failed to load library {lib_path}: {str(e)}") from e
 
 
-from accdata.pipeline import Pipeline
-from accdata.ops import external_source, to_tensor, resize_crop, normalize, to_tensor_resize_crop_norm, qwen_fusion_op
-from accdata.plugin.pytorch import to_torch_tensorlist, to_accdata_tensorlist
+from accdata.pipeline import Pipeline  # noqa: E402
+from accdata.ops import external_source, to_tensor, resize_crop, normalize, to_tensor_resize_crop_norm, qwen_fusion_op  # noqa: E402
+from accdata.plugin.pytorch import to_torch_tensorlist, to_accdata_tensorlist  # noqa: E402
 
 
 __all__ = [
