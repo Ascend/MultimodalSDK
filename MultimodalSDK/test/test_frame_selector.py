@@ -685,6 +685,18 @@ class TestKFrameSelector:
         indices, frames = kframe_selector.select_keyframes("query", sample_frames, 3)
         assert len(indices) <= 3
 
+    def test_select_keyframes_sample_num_one_returns_single_frame(
+        self, kframe_selector, sample_frames, mock_transformers
+    ):
+        kframe_selector.processor = mock_transformers["clip_processor"]
+        kframe_selector.model = mock_transformers["clip_model"]
+        kframe_selector.device = "cpu"
+        _setup_model_for_frames(mock_transformers["clip_model"], len(sample_frames))
+
+        indices, frames = kframe_selector.select_keyframes("query", sample_frames, 1)
+        assert len(indices) == 1
+        assert len(frames) == 1
+
     def test_select_diverse_frames_returns_indices(self, kframe_selector, sample_image_features):
         query_sims = torch.rand(len(sample_image_features))
         result = kframe_selector._select_diverse_frames(query_sims, sample_image_features, 5)
