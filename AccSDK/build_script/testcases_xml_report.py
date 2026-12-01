@@ -29,6 +29,23 @@ import time
 from xml.etree import ElementTree
 
 
+def normalize_suite(test_suite):
+    """Count the skipped cases in one suite and drop its empty console output."""
+    skipped = 0
+    for test_case in test_suite.findall("testcase"):
+        if isinstance(test_case.find("skipped"), ElementTree.Element):
+            skipped += 1
+
+    for temp_node in ["system-out", "system-err"]:
+        for temp_test_suite_node in test_suite.findall(temp_node):
+            # Drop only nodes without content. Comparing against
+            # len(str(None)) == 4 also deleted real text such as
+            # "OK" or "PASS", silently losing the console output.
+            if not temp_test_suite_node.text or not temp_test_suite_node.text.strip():
+                test_suite.remove(temp_test_suite_node)
+    return skipped
+
+
 def combine_xml(xml_path, output_path):
     total_tests = 0
     total_failures = 0
@@ -38,16 +55,18 @@ def combine_xml(xml_path, output_path):
     total_skips = 0
 
     test_suites = ElementTree.Element('testsuites')
-    test_suites.attrib.update({
-        "tests": str(total_tests),
-        "failures": str(total_failures),
-        "disabled": str(total_disabled),
-        "errors": str(total_errors),
-        "timestamp": "",
-        "time": str(round(total_time, 4)),
-        "name": "AllTests",
-        "skipped": str(total_skips)
-    })
+    test_suites.attrib.update(
+        {
+            "tests": str(total_tests),
+            "failures": str(total_failures),
+            "disabled": str(total_disabled),
+            "errors": str(total_errors),
+            "timestamp": "",
+            "time": str(round(total_time, 4)),
+            "name": "AllTests",
+            "skipped": str(total_skips),
+        }
+    )
 
     for path, _, file_list in os.walk(xml_path):
         for file in file_list:
@@ -74,14 +93,7 @@ def combine_xml(xml_path, output_path):
                 total_failures += int(test_suite.attrib.get("failures", "0"))
                 total_errors += int(test_suite.attrib.get("errors", "0"))
 
-                for test_case in test_suite.findall("testcase"):
-                    if isinstance(test_case.find("skipped"), ElementTree.Element):
-                        total_skips += 1
-
-                for temp_node in ["system-out", "system-err"]:
-                    for temp_test_suite_node in test_suite.findall(temp_node):
-                        if len(str(temp_test_suite_node.text)) <= len(str(None)):
-                            test_suite.remove(temp_test_suite_node)
+                total_skips += normalize_suite(test_suite)
 
                 test_suites.append(test_suite)
             except Exception as e:
