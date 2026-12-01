@@ -48,10 +48,6 @@ else
   echo "[WARN] No python3 found in PATH, cmake will search for Python3 by itself" >&2
 fi
 
-ACC_SDK_DIR="$SCRIPT_DIR_ACC_SDK"
-ACC_BUILD_SCRIPT=$(basename "$0")
-ACC_BUILD_TYPE=${1:-Release}
-
 chmod +x "${SCRIPT_DIR_ACC_SDK}/build_acc_data.sh"
 . "${SCRIPT_DIR_ACC_SDK}/build_acc_data.sh" || { echo "acc_data compile failed"; exit 1; }
 
@@ -121,7 +117,6 @@ echo ">>> Running make install..."
 echo ">>> Copying build artifacts..."
 
 OUTPUT_DIR="${ACC_SDK_ROOT_DIR}/output"
-SECUREC_SRC_DIR="${ACC_SDK_ROOT_DIR}/acc_data/output/3rdparty/securec/lib"
 ACC_INCLUDE_SRC_DIR="${ACC_SDK_ROOT_DIR}/acc_data/src/cpp/interface"
 BUILD_LIB_DIR="${ACC_SDK_ROOT_DIR}/build/lib"
 
@@ -194,7 +189,7 @@ copy_opensource_outputs FFmpeg
 copy_opensource_outputs soxr
 
 TAR_NAME="acc_sdk_linux-aarch64.tar.gz"
-tar -czvf "${OUTPUT_DIR}/${TAR_NAME}" --exclude="${TAR_NAME}" -C "${OUTPUT_DIR}" $(ls -A "${OUTPUT_DIR}")
+tar -czvf "${OUTPUT_DIR}/${TAR_NAME}" --exclude="${TAR_NAME}" -C "${OUTPUT_DIR}" -T <(ls -A "${OUTPUT_DIR}")
 
 echo "tar success：${OUTPUT_DIR}/${TAR_NAME}"
 
