@@ -1,14 +1,9 @@
 /*
- * -------------------------------------------------------------------------
- *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
- *
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
- *
- *           http://license.coscl.org.cn/MulanPSL2
- *
+ *          http://license.coscl.org.cn/MulanPSL2
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
  * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
@@ -22,16 +17,17 @@
 #include "acc/audio/Audio.h"
 
 #include <soxr.h>
-#include <vector>
-#include <cmath>
-#include <string>
-#include <future>
 
-#include "acc/utils/AudioUtils.h"
-#include "acc/utils/LogImpl.h"
-#include "acc/utils/ErrorCodeUtils.h"
-#include "acc/utils/ThreadPool.h"
+#include <cmath>
+#include <future>
+#include <string>
+#include <vector>
+
 #include "acc/tensor/Tensor.h"
+#include "acc/utils/AudioUtils.h"
+#include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/LogImpl.h"
+#include "acc/utils/ThreadPool.h"
 #include "securec.h"
 
 #if defined(__aarch64__) || defined(__arm__)
@@ -41,8 +37,7 @@
 namespace {
 using namespace Acc;
 
-ErrorCode LoadAudioData(const char* path, Acc::AudioData& audioData)
-{
+ErrorCode LoadAudioData(const char* path, Acc::AudioData& audioData) {
     ErrorCode ret = Acc::AudioDecode(path, audioData);
     if (ret != SUCCESS) {
         return ret;
@@ -55,8 +50,7 @@ ErrorCode LoadAudioData(const char* path, Acc::AudioData& audioData)
     return SUCCESS;
 }
 
-ErrorCode ProcessAudioChannels(const Acc::AudioData& audioData, std::vector<float>& monoAudio)
-{
+ErrorCode ProcessAudioChannels(const Acc::AudioData& audioData, std::vector<float>& monoAudio) {
     const size_t numSamplesPerChannel = audioData.samples.size() / audioData.numChannels;
     monoAudio.resize(numSamplesPerChannel);
     ErrorCode ret = SUCCESS;
@@ -75,8 +69,7 @@ ErrorCode ProcessAudioChannels(const Acc::AudioData& audioData, std::vector<floa
 }
 
 ErrorCode SoxrResample(const std::vector<float>& monoAudio, uint32_t originalSampleRate, int targetSampleRate,
-                       Tensor& resultBuffer, size_t bufferCapacity, size_t& outputLength)
-{
+                       Tensor& resultBuffer, size_t bufferCapacity, size_t& outputLength) {
     soxr_quality_spec_t qSpec = soxr_quality_spec(SOXR_HQ, 0);
     soxr_io_spec_t ioSpec = soxr_io_spec(SOXR_FLOAT32_I, SOXR_FLOAT32_I);
 
@@ -97,8 +90,7 @@ ErrorCode SoxrResample(const std::vector<float>& monoAudio, uint32_t originalSam
 }
 
 ErrorCode ResampleAudio(const std::vector<float>& monoAudio, int originalSr, std::optional<int> sr, Tensor& result,
-                        size_t& expectedOutputLen, size_t& outputLength)
-{
+                        size_t& expectedOutputLen, size_t& outputLength) {
     if (monoAudio.empty()) {
         LogError << "Mono audio is empty" << GetErrorInfo(ERR_INVALID_POINTER);
         return ERR_INVALID_POINTER;
@@ -132,8 +124,7 @@ ErrorCode ResampleAudio(const std::vector<float>& monoAudio, int originalSr, std
     return ret;
 }
 
-ErrorCode FillRemainingBuffer(Tensor& result, size_t expectedOutputLen, size_t actualOutputLen)
-{
+ErrorCode FillRemainingBuffer(Tensor& result, size_t expectedOutputLen, size_t actualOutputLen) {
     if (actualOutputLen >= expectedOutputLen) {
         return SUCCESS;
     }
@@ -155,8 +146,7 @@ ErrorCode FillRemainingBuffer(Tensor& result, size_t expectedOutputLen, size_t a
     return SUCCESS;
 }
 
-ErrorCode ClearAudioBuffer(Tensor& buffer)
-{
+ErrorCode ClearAudioBuffer(Tensor& buffer) {
     if (buffer.Ptr() == nullptr) {
         LogError << "Buffer tensor data pointer is nullptr" << GetErrorInfo(ERR_INVALID_POINTER);
         return ERR_INVALID_POINTER;
@@ -170,12 +160,11 @@ ErrorCode ClearAudioBuffer(Tensor& buffer)
 
     return SUCCESS;
 }
-} // namespace
+}  // namespace
 
 namespace Acc {
 
-ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::optional<int> sr)
-{
+ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::optional<int> sr) {
     Acc::AudioData audioData;
     ErrorCode ret = LoadAudioData(path, audioData);
     originalSr = audioData.sampleRate;
@@ -215,8 +204,7 @@ ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::opti
     return SUCCESS;
 }
 
-ErrorCode LoadAudioSingle(const std::string path, Tensor& result, int& originalSr, std::optional<int> sr)
-{
+ErrorCode LoadAudioSingle(const std::string path, Tensor& result, int& originalSr, std::optional<int> sr) {
     ErrorCode ret = CheckSingleAudioInputs(path.c_str(), sr);
     if (ret != SUCCESS) {
         LogError << "Check audio inputs failed" << GetErrorInfo(ERR_INVALID_PARAM);
@@ -231,8 +219,7 @@ ErrorCode LoadAudioSingle(const std::string path, Tensor& result, int& originalS
 }
 
 ErrorCode LoadAudioBatch(const std::vector<std::string> wavFiles, std::vector<Tensor>& results,
-                         std::vector<int>& originalSrs, std::optional<int> sr)
-{
+                         std::vector<int>& originalSrs, std::optional<int> sr) {
     constexpr int kMaxBatch = 128;
     if (wavFiles.size() < 1 || wavFiles.size() > kMaxBatch) {
         LogError << "Audio count must be in [1, " << kMaxBatch << "], got: " << wavFiles.size()
@@ -287,4 +274,4 @@ ErrorCode LoadAudioBatch(const std::vector<std::string> wavFiles, std::vector<Te
 
     return ret;
 }
-} // namespace Acc
+}  // namespace Acc

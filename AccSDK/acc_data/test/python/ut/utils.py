@@ -1,25 +1,18 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 import random
 import logging
 
 import torch
-import pytest
 from torchvision.transforms import functional as F
 
 import accdata.types as _t
@@ -37,23 +30,21 @@ class HandleSource:
         self.target_size = target_size
         self.name = name
         self.source_shape = source_shape
-        if (layout == _t.TensorLayout.NHWC):
+        if layout == _t.TensorLayout.NHWC:
             self.origin_size = (source_shape[1], source_shape[2])
         else:
             self.origin_size = (source_shape[2], source_shape[3])
         self.layout = layout
 
     def get_resize_pos(self):
-        rh, rw = self.target_size[0] / \
-                 self.origin_size[0], self.target_size[1] / self.origin_size[1]
+        rh, rw = self.target_size[0] / self.origin_size[0], self.target_size[1] / self.origin_size[1]
         if rh > rw:
-            resize_pos = self.target_size[0], round(
-                self.origin_size[1] * rh)
+            resize_pos = self.target_size[0], round(self.origin_size[1] * rh)
         else:
-            resize_pos = round(
-                self.origin_size[0] * rw), self.target_size[1]
-            
+            resize_pos = round(self.origin_size[0] * rw), self.target_size[1]
+
         return resize_pos
+
 
 RANDOM_SHAPE_COUNT = 1000
 
@@ -66,7 +57,7 @@ random_input_shape = [get_random_shape() for _ in range(RANDOM_SHAPE_COUNT)]
 random_output_shape = [get_random_shape() for _ in range(RANDOM_SHAPE_COUNT)]
 
 
-class RandomDataSource():
+class RandomDataSource:
     data_uint8_nhwc = [
         HandleSource((1, 1080, 1920, 3), (1024, 1024), torch.uint8, _t.TensorLayout.NHWC, "1080p"),
         HandleSource((2, 1080, 1920, 3), (1024, 1024), torch.uint8, _t.TensorLayout.NHWC, "1080p_bs2"),
@@ -98,42 +89,56 @@ class RandomDataSource():
         if len(RandomDataSource.data_uint8_nhwc_random_shape) == RANDOM_SHAPE_COUNT:
             return
         RandomDataSource.data_uint8_nhwc_random_shape = [
-            HandleSource([1] + random_input_shape[i] + [3],
-                        random_output_shape[i], torch.uint8, _t.TensorLayout.NHWC, "random_" + str(i))
+            HandleSource(
+                [1] + random_input_shape[i] + [3],
+                random_output_shape[i],
+                torch.uint8,
+                _t.TensorLayout.NHWC,
+                "random_" + str(i),
+            )
             for i in range(RANDOM_SHAPE_COUNT)
         ]
         RandomDataSource.data_uint8_nchw_random_shape = [
-            HandleSource([1, 3] + random_input_shape[i],
-                        random_output_shape[i], torch.uint8, _t.TensorLayout.NCHW, "random_" + str(i))
+            HandleSource(
+                [1, 3] + random_input_shape[i],
+                random_output_shape[i],
+                torch.uint8,
+                _t.TensorLayout.NCHW,
+                "random_" + str(i),
+            )
             for i in range(RANDOM_SHAPE_COUNT)
         ]
         RandomDataSource.data_float_nhwc_random_shape = [
-            HandleSource([1] + random_input_shape[i] + [3],
-                        random_output_shape[i], torch.float, _t.TensorLayout.NHWC, "random_" + str(i))
+            HandleSource(
+                [1] + random_input_shape[i] + [3],
+                random_output_shape[i],
+                torch.float,
+                _t.TensorLayout.NHWC,
+                "random_" + str(i),
+            )
             for i in range(RANDOM_SHAPE_COUNT)
         ]
         RandomDataSource.data_float_nchw_random_shape = [
-            HandleSource([1, 3] + random_input_shape[i],
-                        random_output_shape[i], torch.float, _t.TensorLayout.NCHW, "random_" + str(i))
+            HandleSource(
+                [1, 3] + random_input_shape[i],
+                random_output_shape[i],
+                torch.float,
+                _t.TensorLayout.NCHW,
+                "random_" + str(i),
+            )
             for i in range(RANDOM_SHAPE_COUNT)
         ]
 
 
-class TorchOpTransforms():
-
+class TorchOpTransforms:
     def __init__(self):
         pass
 
     @staticmethod
     def resize(clip, target_size, interpolation_mode):
         if len(target_size) != 2:
-            raise ValueError(
-                f"target size should be tuple (height, width), instead got {target_size}"
-            )
-        return torch.nn.functional.interpolate(clip,
-                                               size=target_size,
-                                               mode=interpolation_mode,
-                                               align_corners=False)
+            raise ValueError(f"target size should be tuple (height, width), instead got {target_size}")
+        return torch.nn.functional.interpolate(clip, size=target_size, mode=interpolation_mode, align_corners=False)
 
     @staticmethod
     def crop(clip, i, j, h, w):
@@ -143,7 +148,7 @@ class TorchOpTransforms():
         """
         if len(clip.size()) != 4:
             raise ValueError("clip should be a 4D tensor")
-        return clip[..., i:i + h, j:j + w]
+        return clip[..., i : i + h, j : j + w]
 
     @staticmethod
     def resize_crop(clip, args, resize_pos=None):
@@ -177,12 +182,10 @@ class TorchOpTransforms():
             clip = args.scale * clip
         return clip
 
-
     @staticmethod
     def to_tensor_with_layout(clip, src_layout, target_layout):
         if not clip.dtype == torch.uint8:
-            raise TypeError("clip tensor should have data type uint8. Got %s" %
-                            str(clip.dtype))
+            raise TypeError("clip tensor should have data type uint8. Got %s" % str(clip.dtype))
         if src_layout == target_layout:
             clip = clip.float() / 255.0
             return clip
@@ -195,7 +198,6 @@ class TorchOpTransforms():
             clip = clip.permute(0, 2, 3, 1)
 
         return clip
-
 
     @staticmethod
     def to_tensor(clip):
@@ -236,18 +238,19 @@ class TorchOpTransforms():
             tensor1 = tensor1.clone().reshape(-1)
             tensor2 = tensor2.clone().reshape(-1)
             compare_tensor = torch.isclose(tensor1, tensor2, atol=absolute_tol, rtol=relative_tol)
-            different_element_indexes = torch.where(compare_tensor == False)[0]
+            different_element_indexes = torch.where(~compare_tensor)[0]
             for count, real_index in enumerate(different_element_indexes):
                 tensor1_data = tensor1[real_index]
                 tensor2_data = tensor2[real_index]
                 logging.error(
-                    "data index: %06d, expected: %-.9f, actual: %-.9f, adiff: %-.6f" %
-                    (real_index, tensor1_data, tensor2_data,
-                    abs(tensor1_data - tensor2_data)))
+                    "data index: %06d, expected: %-.9f, actual: %-.9f, adiff: %-.6f",
+                    real_index,
+                    tensor1_data,
+                    tensor2_data,
+                    abs(tensor1_data - tensor2_data),
+                )
                 if count == 100:
                     break
-            logging.error(
-                    "expected error ratio: %-.9f, actual: %-.9f" %
-                    (error_tol, err_ratio))
+            logging.error("expected error ratio: %-.9f, actual: %-.9f", error_tol, err_ratio)
 
         return err_ratio < error_tol

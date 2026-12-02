@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2026 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """媒体处理层：本模块是 MultimodalSDK 接口的唯一调用入口。
 Pipeline 中 MultimodalSDK 承担的工作全部集中在这里：
 1. ``mm.video_decode``      —— 对操作视频按固定采样率解码为 RGB 帧序列；
@@ -90,8 +84,9 @@ def decode_video(video_path: str, sample_fps: float = 1.0) -> VideoFrames:
         mode = os.stat(video_path).st_mode & 0o777
         if mode & ~0o640:
             raise ValueError(f"input video permission {oct(mode)} exceeds 0640, run: chmod 640 {video_path}")
-        if os.stat(video_path).st_uid != os.getuid():
-            raise ValueError(f"input video owner mismatch, expected uid {os.getuid()}")
+        uid = os.getuid()  # pylint: disable=no-member  # POSIX-only branch.
+        if os.stat(video_path).st_uid != uid:
+            raise ValueError(f"input video owner mismatch, expected uid {uid}")
 
     from mm import video_decode
 

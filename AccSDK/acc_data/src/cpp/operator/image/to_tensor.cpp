@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-14 9:00:00
@@ -25,15 +20,14 @@
 
 #include <atomic>
 
-#include "operator/op_factory.h"
 #include "common/balance.h"
 #include "common/tracer.h"
+#include "operator/op_factory.h"
 
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode ToTensor::Run(Workspace &ws)
-{
+AccDataErrorCode ToTensor::Run(Workspace &ws) {
     TRACE_BEGIN(to_tensor)
     auto errCode = AccDataErrorCode::H_OK;
     ACCDATA_DEBUG("ToTensor run.");
@@ -56,8 +50,7 @@ AccDataErrorCode ToTensor::Run(Workspace &ws)
 
     TensorListShape outputShape;
     errCode = GetOutputShape(input, outputShape);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to get output shape.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to get output shape.", errCode);
 
     errCode = output.Resize<float>(outputShape);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to resize.", errCode);
@@ -79,8 +72,7 @@ AccDataErrorCode ToTensor::Run(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ToTensor::Setup(Workspace &ws)
-{
+AccDataErrorCode ToTensor::Setup(Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &spec = GetSpec();
     auto &input = ws.GetInput(0, errCode);
@@ -101,8 +93,7 @@ AccDataErrorCode ToTensor::Setup(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ToTensor::GetOutputShape(const TensorList &input, TensorListShape &outputShape)
-{
+AccDataErrorCode ToTensor::GetOutputShape(const TensorList &input, TensorListShape &outputShape) {
     auto numSamples = static_cast<size_t>(mInputMeta.NumSamples());
     auto height = static_cast<size_t>(mInputMeta.Height());
     auto width = static_cast<size_t>(mInputMeta.Width());
@@ -110,10 +101,10 @@ AccDataErrorCode ToTensor::GetOutputShape(const TensorList &input, TensorListSha
 
     switch (mToTensorArgs.Layout()) {
         case TensorLayout::NHWC:
-            outputShape = TensorListShape(input.NumTensors(), { numSamples, height, width, numChannels });
+            outputShape = TensorListShape(input.NumTensors(), {numSamples, height, width, numChannels});
             return AccDataErrorCode::H_OK;
         case TensorLayout::NCHW:
-            outputShape = TensorListShape(input.NumTensors(), { numSamples, numChannels, height, width });
+            outputShape = TensorListShape(input.NumTensors(), {numSamples, numChannels, height, width});
             return AccDataErrorCode::H_OK;
         default:
             ACCDATA_ERROR("Unsupported layout '" << input[0].Layout() << "'.");
@@ -122,8 +113,7 @@ AccDataErrorCode ToTensor::GetOutputShape(const TensorList &input, TensorListSha
 }
 
 template <typename InputType, typename OutputType>
-AccDataErrorCode ToTensor::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode ToTensor::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output) {
     // 输入输出布局相同，无需关心是NHWC或NCHW，只要按照连续空间访问所有数据
     if (ACCDATA_UNLIKELY(mToTensorArgs.IsSameLayout())) {
         return AddTaskSameLayout<InputType, OutputType>(pool, input, output);
@@ -140,8 +130,7 @@ AccDataErrorCode ToTensor::AddTask(ThreadPool &pool, const Tensor &input, Tensor
 }
 
 template <typename InputType, typename OutputType>
-AccDataErrorCode ToTensor::AddTaskSameLayout(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode ToTensor::AddTaskSameLayout(ThreadPool &pool, const Tensor &input, Tensor &output) {
     int numThreads = pool.NumThreads();
     int64_t numElm = NumElements(input.Shape());
     auto *in = input.RawDataPtr<InputType>();
@@ -154,7 +143,7 @@ AccDataErrorCode ToTensor::AddTaskSameLayout(ThreadPool &pool, const Tensor &inp
         if (range.begin >= range.end) {
             break;
         }
-        auto task = [this, in, out, range, mul](int id, AccDataErrorCode &errCode = AccDataErrorCode::H_OK) {
+        auto task = [in, out, range, mul](int, AccDataErrorCode &) {
             for (int64_t j = range.begin; j < range.end; ++j) {
                 out[j] = in[j] * mul;
             }
@@ -164,8 +153,7 @@ AccDataErrorCode ToTensor::AddTaskSameLayout(ThreadPool &pool, const Tensor &inp
     return AccDataErrorCode::H_OK;
 }
 
-OperatorParam ToTensor::SetupParam()
-{
+OperatorParam ToTensor::SetupParam() {
     OperatorParam param;
     param.height = mInputMeta.Height();
     param.width = mInputMeta.Width();
@@ -176,8 +164,7 @@ OperatorParam ToTensor::SetupParam()
 }
 
 template <typename InputType, typename OutputType, TensorLayout Layout>
-AccDataErrorCode ToTensor::AddTaskInner(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode ToTensor::AddTaskInner(ThreadPool &pool, const Tensor &input, Tensor &output) {
     auto shape = input.Shape();
     int numThreads = pool.NumThreads();
     OperatorParam param = SetupParam();
@@ -204,8 +191,8 @@ AccDataErrorCode ToTensor::AddTaskInner(ThreadPool &pool, const Tensor &input, T
 }
 
 template <typename InputType, typename OutputType, TensorLayout Layout>
-void ToTensor::RunTask(const InputType *input, const OperatorParam param, OutputType *output, AccDataErrorCode &errCode)
-{
+void ToTensor::RunTask(const InputType *input, const OperatorParam param, OutputType *output,
+                       AccDataErrorCode &errCode) {
     if constexpr (Layout == TensorLayout::NHWC) {
         Trans2NCHW(input, param, output);
         errCode = AccDataErrorCode::H_OK;
@@ -219,8 +206,7 @@ void ToTensor::RunTask(const InputType *input, const OperatorParam param, Output
 }
 
 template <typename InputType, typename OutputType>
-void ToTensor::Trans2NCHW(const InputType *input, const OperatorParam &param, OutputType *output)
-{
+void ToTensor::Trans2NCHW(const InputType *input, const OperatorParam &param, OutputType *output) {
     auto resolution = param.height * param.width;
     auto hwc = resolution * param.channel;
     auto mul = mToTensorArgs.Mul();
@@ -239,8 +225,7 @@ void ToTensor::Trans2NCHW(const InputType *input, const OperatorParam &param, Ou
 }
 
 template <typename InputType, typename OutputType>
-void ToTensor::Trans2NHWC(const InputType *input, const OperatorParam &param, OutputType *output)
-{
+void ToTensor::Trans2NHWC(const InputType *input, const OperatorParam &param, OutputType *output) {
     auto resolution = param.height * param.width;
     auto hwc = resolution * param.channel;
     auto mul = mToTensorArgs.Mul();
@@ -259,5 +244,5 @@ void ToTensor::Trans2NHWC(const InputType *input, const OperatorParam &param, Ou
 }
 
 ACCDATA_REGISTER_OPERATOR(ToTensor, acclib::accdata::ToTensor);
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

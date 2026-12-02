@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-20 14:00:00
@@ -29,8 +29,8 @@
 #include "operator/image/to_tensor_args.h"
 #include "operator/math/normalize_args.h"
 #include "operator/operator.h"
-#include "tensor/tensor_image.h"
 #include "operator/operator_param_inner.h"
+#include "tensor/tensor_image.h"
 
 namespace acclib {
 namespace accdata {
@@ -45,11 +45,9 @@ namespace accdata {
 class ToTensorResizeCropNormalize : public Operator {
     using ResultType = float;  // Now assume the output datatype is float.
 public:
-    explicit ToTensorResizeCropNormalize(const OpSpec &spec) : Operator(spec)
-    {
-    }
+    explicit ToTensorResizeCropNormalize(const OpSpec &spec) : Operator(spec) {}
 
-    ~ToTensorResizeCropNormalize() = default;
+    ~ToTensorResizeCropNormalize() override = default;
 
     AccDataErrorCode Run(Workspace &ws) override;
 
@@ -74,8 +72,7 @@ private:
 
     template <typename InputType, typename OutputType>
     inline int Compute3ChannelLine(const InputType *src, OutputType *dst0, OutputType *dst1, OutputType *dst2, int sw,
-                                   int dw, int *dep, const OutputType *scale, const double div)
-    {
+                                   int dw, int *dep, const OutputType *scale, const double div) {
         for (int i = 0; i < dw; i++) {
             int i0 = dep[i];
             int i1 = std::min(i0 + 1, sw - 1);
@@ -92,8 +89,7 @@ private:
     }
 
     template <typename T>
-    inline int Add2LinesAndNorm(const T *s0, const T *s1, T *dst, int length, T scale0, T scale1, T mean, T scale)
-    {
+    inline int Add2LinesAndNorm(const T *s0, const T *s1, T *dst, int length, T scale0, T scale1, T mean, T scale) {
         for (int i = 0; i < length; i++) {
             dst[i] = scale * (scale0 * s0[i] + scale1 * s1[i] - mean);
         }

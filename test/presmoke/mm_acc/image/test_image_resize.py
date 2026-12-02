@@ -1,3 +1,13 @@
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 from functools import singledispatch
 import os.path
 
@@ -12,9 +22,10 @@ def compare_resize_with_mm_and_pil(image: Image, pil: PImage.Image, size: tuple)
     np_mm_resize = img_mm_resize.numpy()
     img_pil_resize = pil.resize(size)
     np_pil_resize = np.array(img_pil_resize)
-    assert np.array_equal(np_mm_resize, np_pil_resize), \
-        (f"Arrays not equal! shape_mm={np_mm_resize.shape}, shape_pil={np_pil_resize.shape}, "
-         f"dtype_mm={np_mm_resize.dtype}, dtype_pil={np_pil_resize.dtype}")
+    assert np.array_equal(np_mm_resize, np_pil_resize), (
+        f"Arrays not equal! shape_mm={np_mm_resize.shape}, shape_pil={np_pil_resize.shape}, "
+        f"dtype_mm={np_mm_resize.dtype}, dtype_pil={np_pil_resize.dtype}"
+    )
 
 
 def compare_crop_with_mm_and_pil(image: Image, pil: PImage.Image, top: int, left: int, height: int, width: int):
@@ -22,9 +33,10 @@ def compare_crop_with_mm_and_pil(image: Image, pil: PImage.Image, top: int, left
     np_mm_crop = img_mm_crop.numpy()
     img_pil_crop = pil.crop((left, top, left + width, top + height))
     np_pil_crop = np.array(img_pil_crop)
-    assert np.array_equal(np_mm_crop, np_pil_crop), \
-        (f"Arrays not equal! shape_mm={np_mm_crop.shape}, shape_pil={np_pil_crop.shape}, "
-         f"dtype_mm={np_mm_crop.dtype}, dtype_pil={np_pil_crop.dtype}")
+    assert np.array_equal(np_mm_crop, np_pil_crop), (
+        f"Arrays not equal! shape_mm={np_mm_crop.shape}, shape_pil={np_pil_crop.shape}, "
+        f"dtype_mm={np_mm_crop.dtype}, dtype_pil={np_pil_crop.dtype}"
+    )
 
 
 @singledispatch

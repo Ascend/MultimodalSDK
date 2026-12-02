@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-7-9 9:00:00
@@ -22,12 +17,14 @@
  */
 
 #include <gtest/gtest.h>
+
 #include <chrono>
-#include <sstream>
 #include <iomanip>
-#include "logger.h"
+#include <sstream>
+
 #include "accdata_pipeline.h"
 #include "common/accdata_logger.h"
+#include "logger.h"
 
 namespace {
 using namespace acclib::accdata;
@@ -35,8 +32,7 @@ const std::string ANSI_COLOR_RESET = "\x1b[0m";
 const std::string ANSI_COLOR_YELLOW = "\x1b[33m";
 const std::string ANSI_COLOR_RED = "\x1b[31m";
 const std::string ANSI_COLOR_MAGENTA = "\x1b[35m";
-void TestLogFunction(LogLevel level, const char *msg, const char *file, int line, const char *function)
-{
+void TestLogFunction(LogLevel level, const char *msg, const char *file, int line, const char *function) {
     std::string color = "";
     std::string levelStr;
     switch (level) {
@@ -64,20 +60,18 @@ void TestLogFunction(LogLevel level, const char *msg, const char *file, int line
     }
 
     std::cout << color << "[TestLogFunction]"
-              << "[" << levelStr << "][" << file << "][" << function << "][" << line << "]" << msg <<
-        ANSI_COLOR_RESET << std::endl;
+              << "[" << levelStr << "][" << file << "][" << function << "][" << line << "]" << msg << ANSI_COLOR_RESET
+              << std::endl;
 }
 
 class TestAccDataLogger : public ::testing::Test {
 public:
-    void SetUp()
-    {
-        buffer.str(std::string()); // clears the buffer.
+    void SetUp() {
+        buffer.str(std::string());  // clears the buffer.
         sbuf = std::cout.rdbuf();
         std::cout.rdbuf(buffer.rdbuf());
     }
-    void TearDown()
-    {
+    void TearDown() {
         std::cout.rdbuf(sbuf);
         std::cout << buffer.str() << std::endl;
     }
@@ -87,8 +81,7 @@ public:
     ExternalLog logFunc = nullptr;
 };
 
-TEST_F(TestAccDataLogger, UseDefaultLogFunction)
-{
+TEST_F(TestAccDataLogger, UseDefaultLogFunction) {
     auto pipe = AccDataPipeline::Create();
     EXPECT_NE(pipe, nullptr);
     EXPECT_NE(pipe->Build({}, {}), AccDataErrorCode::H_OK);
@@ -100,8 +93,7 @@ TEST_F(TestAccDataLogger, UseDefaultLogFunction)
     ACCDATA_ERROR("TestDefaultLog");
 }
 
-TEST_F(TestAccDataLogger, LogWhileMLogFunctionIsNullptr)
-{
+TEST_F(TestAccDataLogger, LogWhileMLogFunctionIsNullptr) {
     auto logger = AccdataLogger::Instance();
     logger->Log(LogLevel::DEBUG, "test log", "test_accdata_logger.cpp", 92, "log");
     logger->Log(LogLevel::INFO, "test log", "test_accdata_logger.cpp", 93, "log");
@@ -116,14 +108,12 @@ TEST_F(TestAccDataLogger, LogWhileMLogFunctionIsNullptr)
     EXPECT_NE(logger_string.find("FATAL"), std::string::npos);
 }
 
-TEST_F(TestAccDataLogger, SetLogFunctionNullptr)
-{
+TEST_F(TestAccDataLogger, SetLogFunctionNullptr) {
     auto errorCode = Logger::SetLogFunction(logFunc);
     EXPECT_EQ(errorCode, -1);
 }
 
-TEST_F(TestAccDataLogger, SetLogFunctionSuccess)
-{
+TEST_F(TestAccDataLogger, SetLogFunctionSuccess) {
     ExternalLog logFunc = TestLogFunction;
     auto errorCode = Logger::SetLogFunction(logFunc);
     EXPECT_EQ(errorCode, 0);
@@ -134,14 +124,14 @@ TEST_F(TestAccDataLogger, SetLogFunctionSuccess)
     auto logger_string = buffer.str();
     EXPECT_NE(logger_string.find("TestLogFunction"), std::string::npos);
     TestLogFunction(LogLevel::DEBUG, "Test log function for debug log.", "test_accdata_logger.cpp", 112,
-        "TestLogFunction");
+                    "TestLogFunction");
     TestLogFunction(LogLevel::INFO, "Test log function for info log.", "test_accdata_logger.cpp", 114,
-        "TestLogFunction");
+                    "TestLogFunction");
     TestLogFunction(LogLevel::WARN, "Test log function for warn log.", "test_accdata_logger.cpp", 116,
-        "TestLogFunction");
+                    "TestLogFunction");
     TestLogFunction(LogLevel::ERROR, "Test log function for error log.", "test_accdata_logger.cpp", 118,
-        "TestLogFunction");
+                    "TestLogFunction");
     TestLogFunction(LogLevel::FATAL, "Test log function for fatal log.", "test_accdata_logger.cpp", 120,
-        "TestLogFunction");
+                    "TestLogFunction");
 }
-}
+}  // namespace

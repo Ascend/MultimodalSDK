@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-20 14:00:00
@@ -30,8 +25,7 @@
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode ToTensorResizeCropNormalize::Run(Workspace &ws)
-{
+AccDataErrorCode ToTensorResizeCropNormalize::Run(Workspace &ws) {
     TRACE_BEGIN(fusion_to_tensor_resize_crop_norm)
     auto errCode = AccDataErrorCode::H_OK;
 
@@ -54,8 +48,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::Run(Workspace &ws)
 
     TensorListShape outputShape;
     errCode = GetOutputShape(input, outputShape);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to get output shape.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to get output shape.", errCode);
 
     errCode = output.Resize<ResultType>(outputShape);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to resize.", errCode);
@@ -67,8 +60,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::Run(Workspace &ws)
         auto &in = input[i];
         auto &out = output[i];
         errCode = ClassifyTask<uint8_t, ResultType>(pool, in, out);
-        ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                       "Failed to classify task.", errCode);
+        ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to classify task.", errCode);
     }
 
     auto resultLayout = mToTensorArgs.Layout();
@@ -78,8 +70,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::Run(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ToTensorResizeCropNormalize::Setup(Workspace &ws)
-{
+AccDataErrorCode ToTensorResizeCropNormalize::Setup(Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &spec = GetSpec();
     auto &input = ws.GetInput(0, errCode);
@@ -91,37 +82,34 @@ AccDataErrorCode ToTensorResizeCropNormalize::Setup(Workspace &ws)
     }
 
     errCode = mToTensorArgs.Setup(spec, ws);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to set up the to tensor arguments.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to set up the to tensor arguments.",
+                                   errCode);
     errCode = mInputMeta.Setup(input[0]);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to set up the input meta.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to set up the input meta.", errCode);
     errCode = mCropArgs.Setup(spec, ws);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to set up the crop arguments.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to set up the crop arguments.", errCode);
     errCode = mResizeArgs.Setup(spec, ws);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to set up the resize arguments.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to set up the resize arguments.",
+                                   errCode);
 
     if (mResizeArgs.Mode() != InterpMode::BILINEAR) {
         ACCDATA_ERROR("Unsupported interpolation mode " << mResizeArgs.Mode() << " for fused op.");
         return AccDataErrorCode::H_FUSIONOP_ERROR;
     }
-    
+
     if (mCropArgs.Width() > mResizeArgs.Width() || mCropArgs.Height() > mResizeArgs.Height()) {
         ACCDATA_ERROR("Crop size can not be greater than resize size!!");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
     }
 
     errCode = mNormArgs.Setup(spec, ws);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                   "Failed to set up the normalize arguments.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to set up the normalize arguments.",
+                                   errCode);
 
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ToTensorResizeCropNormalize::GetOutputShape(const TensorList &input, TensorListShape &outputShape)
-{
+AccDataErrorCode ToTensorResizeCropNormalize::GetOutputShape(const TensorList &input, TensorListShape &outputShape) {
     auto numSamples = static_cast<size_t>(mInputMeta.NumSamples());
     auto cropHeight = static_cast<size_t>(mCropArgs.Height());
     auto cropWidth = static_cast<size_t>(mCropArgs.Width());
@@ -129,10 +117,10 @@ AccDataErrorCode ToTensorResizeCropNormalize::GetOutputShape(const TensorList &i
 
     switch (mToTensorArgs.Layout()) {
         case TensorLayout::NHWC:
-            outputShape = TensorListShape(input.NumTensors(), { numSamples, cropHeight, cropWidth, numChannels });
+            outputShape = TensorListShape(input.NumTensors(), {numSamples, cropHeight, cropWidth, numChannels});
             return AccDataErrorCode::H_OK;
         case TensorLayout::NCHW:
-            outputShape = TensorListShape(input.NumTensors(), { numSamples, numChannels, cropHeight, cropWidth });
+            outputShape = TensorListShape(input.NumTensors(), {numSamples, numChannels, cropHeight, cropWidth});
             return AccDataErrorCode::H_OK;
         default:
             ACCDATA_ERROR("Unsupported layout '" << input[0].Layout() << "'.");
@@ -140,8 +128,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::GetOutputShape(const TensorList &i
     }
 }
 
-OperatorParam ToTensorResizeCropNormalize::SetupParam()
-{
+OperatorParam ToTensorResizeCropNormalize::SetupParam() {
     OperatorParam param;
     param.height = mInputMeta.Height();
     param.width = mInputMeta.Width();
@@ -155,8 +142,7 @@ OperatorParam ToTensorResizeCropNormalize::SetupParam()
 }
 
 template <typename InputType, typename OutputType>
-AccDataErrorCode ToTensorResizeCropNormalize::ClassifyTask(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode ToTensorResizeCropNormalize::ClassifyTask(ThreadPool &pool, const Tensor &input, Tensor &output) {
     auto inLayout = input.Layout();
     auto resultLayout = mToTensorArgs.Layout();
 
@@ -186,8 +172,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::ClassifyTask(ThreadPool &pool, con
 }
 
 template <typename InputType, typename OutputType, TensorLayout InLayout, TensorLayout OutLayout>
-AccDataErrorCode ToTensorResizeCropNormalize::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode ToTensorResizeCropNormalize::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output) {
     int numThreads = pool.NumThreads();
     auto numberSamples = mInputMeta.NumSamples();
     OperatorParam param = SetupParam();
@@ -218,8 +203,7 @@ AccDataErrorCode ToTensorResizeCropNormalize::AddTask(ThreadPool &pool, const Te
 
 template <typename InputType, typename OutputType, TensorLayout InLayout, TensorLayout OutLayout>
 void ToTensorResizeCropNormalize::RunTask(const InputType *input, OutputType *output, const OperatorParam &param,
-                                          AccDataErrorCode &errCode)
-{
+                                          AccDataErrorCode &errCode) {
     if constexpr (InLayout == TensorLayout::NHWC && OutLayout == TensorLayout::NCHW) {
         Kernel2NCHW<InputType, OutputType>(input, output, param);
         errCode = AccDataErrorCode::H_OK;
@@ -239,8 +223,7 @@ void ToTensorResizeCropNormalize::RunTask(const InputType *input, OutputType *ou
 }
 
 template <typename InputType, typename OutputType>
-void ToTensorResizeCropNormalize::Kernel2NCHW(const InputType *input, OutputType *output, const OperatorParam &param)
-{
+void ToTensorResizeCropNormalize::Kernel2NCHW(const InputType *input, OutputType *output, const OperatorParam &param) {
     auto ch = mCropArgs.Height();
     auto cw = mCropArgs.Width();
     auto hwcOrigin = param.height * param.width * param.channel;
@@ -252,8 +235,8 @@ void ToTensorResizeCropNormalize::Kernel2NCHW(const InputType *input, OutputType
 
     auto scaleX = (OutputType *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeW, sizeof(OutputType)));
     auto scaleY = (OutputType *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeH, sizeof(OutputType)));
-    auto depX = (int *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeW, sizeof(int)));
-    auto depY = (int *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeH, sizeof(int)));
+    auto depX = static_cast<int *>(aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeW, sizeof(int))));
+    auto depY = static_cast<int *>(aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(resizeH, sizeof(int))));
     // Allocate space for f(x,y0) and f(x, y1) in 3 channels, thus 2 * 3 = 6
     auto space = (OutputType *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(cropW * 6, sizeof(OutputType)));
 
@@ -273,11 +256,11 @@ void ToTensorResizeCropNormalize::Kernel2NCHW(const InputType *input, OutputType
     }
 
     auto c00 = (OutputType *)space;  // f(x, y0) for channel 1
-    auto c01 = c00 + cw;          // f(x, y1) for channel 1
-    auto c02 = c01 + cw;          // f(x, y0) for channel 2
-    auto c10 = c02 + cw;          // f(x, y1) for channel 2
-    auto c11 = c10 + cw;          // f(x, y0) for channel 3
-    auto c12 = c11 + cw;          // f(x, y1) for channel 3
+    auto c01 = c00 + cw;             // f(x, y1) for channel 1
+    auto c02 = c01 + cw;             // f(x, y0) for channel 2
+    auto c10 = c02 + cw;             // f(x, y1) for channel 2
+    auto c11 = c10 + cw;             // f(x, y0) for channel 3
+    auto c12 = c11 + cw;             // f(x, y1) for channel 3
 
     for (auto sample = param.begin; sample < param.end; ++sample) {
         auto src = input + sample * hwcOrigin;

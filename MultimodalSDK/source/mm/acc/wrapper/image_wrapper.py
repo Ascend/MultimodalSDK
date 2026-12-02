@@ -1,31 +1,40 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
-from typing import Tuple
+from typing import TYPE_CHECKING, Tuple
 from .._impl import acc as _acc
 from .data_type import DataType, ImageFormat, DeviceMode, Interpolation, TensorFormat
 from .tensor_wrapper import Tensor
-from .util import ObjectWrapper, _ensure_bytes
+from .util import (
+    ObjectWrapper,
+    _ensure_bytes,
+    _import_optional,
+    _require_contiguous_ndarray,
+    _require_contiguous_torch_tensor,
+    _require_cpu_tensor,
+)
+
+if TYPE_CHECKING:
+    import numpy as np
 
 _SUPPORT_PILLOW_MODE = "RGB"
 _RESIZED_SIZE_LEN = 2
 
 
 class Image:
+    _inner: "_acc.Image"
+    _pillow_source_ndarray: "np.ndarray"
+    _torch_source_ndarray: "np.ndarray"
+    _numpy_source_ndarray: "np.ndarray"
+
     __slots__ = ("_inner", "_pillow_source_ndarray", "_torch_source_ndarray", "_numpy_source_ndarray")
 
     def __init__(self, *args, **kwargs):
@@ -51,12 +60,7 @@ class Image:
         return obj
 
     @classmethod
-    def from_numpy(
-            cls,
-            nd_array: "np.ndarray",
-            image_format: ImageFormat,
-            device: str | bytes = b"cpu"
-    ) -> "Image":
+    def from_numpy(cls, nd_array: "np.ndarray", image_format: ImageFormat, device: str | bytes = b"cpu") -> "Image":
         """
         Create an Image instance from a NumPy array. Device check will be performed in C++ code
 
@@ -69,17 +73,7 @@ class Image:
         Returns:
             Image: Created Image object.
         """
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
-
-        if not isinstance(nd_array, np.ndarray):
-            raise TypeError("The input param 'nd_array' must be of numpy's ndarray type.")
-
-        if not nd_array.flags['C_CONTIGUOUS']:
-            raise ValueError("The input param 'nd_array' must be c_contiguous. Please use np.ascontiguousarray() "
-                             "to convert the array to C-contiguous format before passing it to this function.")
+        np = _require_contiguous_ndarray(nd_array)
 
         if nd_array.dtype != np.uint8:
             raise ValueError("The input numpy's ndarray data type must be np.uint8")
@@ -94,10 +88,7 @@ class Image:
 
     @classmethod
     def from_torch(
-            cls,
-            torch_tensor: "torch.tensor",
-            image_format: ImageFormat,
-            device: str | bytes = b"cpu"
+        cls, torch_tensor: "torch.tensor", image_format: ImageFormat, device: str | bytes = b"cpu"
     ) -> "Image":
         """Support converting torch.Tensor to Image instances
 
@@ -109,26 +100,12 @@ class Image:
         Returns:
             Image: dst image
         """
-        try:
-            import torch
-        except ImportError as e:
-            raise ImportError(f"Please install torch firstly, error: {e}") from e
-
-        if not isinstance(torch_tensor, torch.Tensor):
-            raise TypeError("The parameter 'torch_tensor' must be of torch.Tensor type.")
-
-        if not torch_tensor.is_contiguous():
-            raise ValueError("The parameter 'torch_tensor' must be c_contiguous. Please "
-                             "use torch_tensor.contiguous() to convert the tensor to "
-                             "contiguous format before passing it to this function.")
+        torch = _require_contiguous_torch_tensor(torch_tensor)
 
         if torch_tensor.dtype != torch.uint8:
             raise ValueError("The input torch tensor data type must be torch.uint8")
 
-        if not torch_tensor.device.type == "cpu":
-            raise ValueError("The parameter 'torch_tensor' must be on CPU device, "
-                             "Please use torch_tensor.cpu() to move the tensor to CPU "
-                             "before passing it to this function.")
+        _require_cpu_tensor(torch_tensor)
 
         # Convert PyTorch tensor to NumPy ndarray
         # This creates a view of the image data without copying (CPU process solution)
@@ -161,10 +138,7 @@ class Image:
             raise ValueError("The input pillow's Image mode must be in ['RGB']")
         image_format = ImageFormat.RGB
 
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
+        np = _import_optional("numpy")
 
         # Create Image from the NumPy array which generated by pillow image
         ndarray = np.array(pillow_image)
@@ -261,10 +235,7 @@ class Image:
         Returns:
             torch_tensor: dst torch.Tensor instance
         """
-        try:
-            import torch
-        except ImportError as e:
-            raise ImportError(f"Please install torch firstly, error: {e}") from e
+        torch = _import_optional("torch")
 
         # CPU process solution, current numpy() will return data on npu
         torch_tensor = torch.from_numpy(self.numpy())
@@ -276,10 +247,7 @@ class Image:
         Returns:
             nd_array: dst numpy.ndarray instance
         """
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
+        np = _import_optional("numpy")
 
         # Get the numpy interface dictionary from the underlying C++ object
         interface_dict = self._inner.numpy()
@@ -306,11 +274,6 @@ class Image:
             from PIL import Image as PImage
         except ImportError as e:
             raise ImportError(f"Please install pillow firstly, error: {e}") from e
-
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
 
         img_arr = self.numpy()
         return PImage.fromarray(img_arr, _SUPPORT_PILLOW_MODE)
@@ -358,15 +321,14 @@ class Image:
         """
         if len(size) != _RESIZED_SIZE_LEN:
             raise ValueError("size must be a tuple of (width, height)")
-        acc_img = self._inner.resize(
-            size[0], size[1], interpolation.value, device_mode.value
-        )
+        acc_img = self._inner.resize(size[0], size[1], interpolation.value, device_mode.value)
         obj = object.__new__(self.__class__)
         obj._inner = acc_img
         return obj
 
-    def to_tensor(self, target_format: TensorFormat = TensorFormat.NCHW,
-                  device_mode: DeviceMode = DeviceMode.CPU) -> "Tensor":
+    def to_tensor(
+        self, target_format: TensorFormat = TensorFormat.NCHW, device_mode: DeviceMode = DeviceMode.CPU
+    ) -> "Tensor":
         """Image to tensor
 
         Args:

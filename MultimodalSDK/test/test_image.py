@@ -1,22 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 import os
-import sys
 from PIL import Image as PImage
 from torchvision import transforms
 import numpy as np
@@ -24,7 +17,7 @@ import unittest
 import torch
 
 import mm
-from mm import Image, DataType, ImageFormat, DeviceMode, TensorFormat
+from mm import Image, DataType, ImageFormat, TensorFormat
 from test_tensor import compare_float_torch_tensors
 
 IM_WIDTH = 10
@@ -70,24 +63,19 @@ TEST_TORCH_FLOAT16 = PACKED_TORCH.to(torch.float16)
 
 
 def array_full_equal(a: np.ndarray, b: np.ndarray) -> bool:
-    return (
-            a.shape == b.shape and
-            a.dtype == b.dtype and
-            a.flags['C_CONTIGUOUS'] == b.flags['C_CONTIGUOUS'] and
-            a.flags['F_CONTIGUOUS'] == b.flags['F_CONTIGUOUS'] and
-            a.strides == b.strides and
-            np.array_equal(a, b)
-    )
+    a_metadata = (a.shape, a.dtype, a.flags.c_contiguous, a.flags.f_contiguous, a.strides)
+    b_metadata = (b.shape, b.dtype, b.flags.c_contiguous, b.flags.f_contiguous, b.strides)
+    return a_metadata == b_metadata and np.array_equal(a, b)
 
 
 def tensor_full_equal(a: torch.Tensor, b: torch.Tensor) -> bool:
     return (
-            a.shape == b.shape and
-            a.dtype == b.dtype and
-            a.device == b.device and
-            a.stride() == b.stride() and
-            a.is_contiguous() == b.is_contiguous() and
-            torch.equal(a, b)
+        a.shape == b.shape
+        and a.dtype == b.dtype
+        and a.device == b.device
+        and a.stride() == b.stride()
+        and a.is_contiguous() == b.is_contiguous()
+        and torch.equal(a, b)
     )
 
 
@@ -107,82 +95,60 @@ class TestImage(unittest.TestCase):
         self.arr_rgba = np.random.randint(0, 255, (IM_HEIGHT, IM_WIDTH, FOUR_CHANNEL), dtype=np.uint8)
         self.pillow_image_rgba = PImage.fromarray(self.arr_rgba, mode=UNSUPPORT_MODE)
 
-        self.arr_invalid_min_height = np.random.randint(0, 255, (INVALID_IM_MIN_HEIGHT, IM_WIDTH, THREE_CHANNEL),
-                                                        dtype=np.uint8)
+        self.arr_invalid_min_height = np.random.randint(
+            0, 255, (INVALID_IM_MIN_HEIGHT, IM_WIDTH, THREE_CHANNEL), dtype=np.uint8
+        )
         self.pillow_image_invalid_min_height = PImage.fromarray(self.arr_invalid_min_height, mode=SUPPORT_MODE)
 
-        self.arr_invalid_max_height = np.random.randint(0, 255, (INVALID_IM_MAX_HEIGHT, IM_WIDTH, THREE_CHANNEL),
-                                                        dtype=np.uint8)
+        self.arr_invalid_max_height = np.random.randint(
+            0, 255, (INVALID_IM_MAX_HEIGHT, IM_WIDTH, THREE_CHANNEL), dtype=np.uint8
+        )
         self.pillow_image_invalid_max_height = PImage.fromarray(self.arr_invalid_max_height, mode=SUPPORT_MODE)
 
-        self.arr_invalid_min_width = np.random.randint(0, 255, (IM_HEIGHT, INVALID_IM_MIN_WIDTH, THREE_CHANNEL),
-                                                       dtype=np.uint8)
+        self.arr_invalid_min_width = np.random.randint(
+            0, 255, (IM_HEIGHT, INVALID_IM_MIN_WIDTH, THREE_CHANNEL), dtype=np.uint8
+        )
         self.pillow_image_invalid_min_width = PImage.fromarray(self.arr_invalid_min_width, mode=SUPPORT_MODE)
 
-        self.arr_invalid_max_width = np.random.randint(0, 255, (IM_HEIGHT, INVALID_IM_MAX_WIDTH, THREE_CHANNEL),
-                                                       dtype=np.uint8)
+        self.arr_invalid_max_width = np.random.randint(
+            0, 255, (IM_HEIGHT, INVALID_IM_MAX_WIDTH, THREE_CHANNEL), dtype=np.uint8
+        )
         self.pillow_image_invalid_max_width = PImage.fromarray(self.arr_invalid_max_width, mode=SUPPORT_MODE)
 
     def test_create_empty_image_should_fail(self):
-        is_failed = False
-        try:
-            image = mm.Image()
-        except Exception as e:
-            is_failed = True
-        self.assertTrue(is_failed)
+        with self.assertRaises(Exception):
+            mm.Image()
 
     def test_create_image_from_invalid_path_should_fail(self):
-        is_failed = False
-        try:
+        with self.assertRaises(Exception):
             os.chmod(self.invalid_path, 0o640)
-            image = mm.Image.open(self.invalid_path, DEVICE_CPU)
-        except Exception as e:
-            is_failed = True
-        self.assertTrue(is_failed)
+            mm.Image.open(self.invalid_path, DEVICE_CPU)
 
     def test_create_image_from_valid_path_with_wrong_permission_should_fail(self):
-        is_failed = False
-        try:
+        with self.assertRaises(Exception):
             os.chmod(self.valid_path, 0o644)
-            image = mm.Image.open(self.valid_path, DEVICE_CPU)
-        except Exception as e:
-            is_failed = True
-        self.assertTrue(is_failed)
+            mm.Image.open(self.valid_path, DEVICE_CPU)
+
+    def _assert_expected_image(self, image):
+        self.assertEqual(list(image.size), [1920, 1080])
+        self.assertEqual(image.height, 1080)
+        self.assertEqual(image.width, 1920)
+        self.assertEqual(image.format.value, 12)
+        self.assertEqual(image.dtype.value, 4)
+        self.assertEqual(image.device, DEVICE_CPU)
+
+    def _open_test_image(self):
+        os.chmod(self.valid_path, 0o640)
+        image = mm.Image.open(self.valid_path, DEVICE_CPU)
+        self._assert_expected_image(image)
+        return image
 
     def test_create_image_from_valid_path_with_should_success(self):
-        is_failed = False
-        try:
-            os.chmod(self.valid_path, 0o640)
-            image = mm.Image.open(self.valid_path, DEVICE_CPU)
-            self.assertEqual(list(image.size), [1920, 1080])
-            self.assertEqual(image.height, 1080)
-            self.assertEqual(image.width, 1920)
-            self.assertEqual(image.format.value, 12)
-            self.assertEqual(image.dtype.value, 4)
-            self.assertEqual(image.device, DEVICE_CPU)
-        except Exception as e:
-            self.fail(f"Expected no exception, but got {e}")
+        self._open_test_image()
 
     def test_create_image_from_clone_should_success(self):
-        is_failed = False
-        try:
-            os.chmod(self.valid_path, 0o640)
-            image = mm.Image.open(self.valid_path, DEVICE_CPU)
-            self.assertEqual(list(image.size), [1920, 1080])
-            self.assertEqual(image.height, 1080)
-            self.assertEqual(image.width, 1920)
-            self.assertEqual(image.format.value, 12)
-            self.assertEqual(image.dtype.value, 4)
-            self.assertEqual(image.device, DEVICE_CPU)
-            image_clone = image.clone()
-            self.assertEqual(list(image_clone.size), [1920, 1080])
-            self.assertEqual(image_clone.height, 1080)
-            self.assertEqual(image_clone.width, 1920)
-            self.assertEqual(image_clone.format.value, 12)
-            self.assertEqual(image_clone.dtype.value, 4)
-            self.assertEqual(image_clone.device, DEVICE_CPU)
-        except Exception as e:
-            self.fail(f"Expected no exception, but got {e}")
+        image = self._open_test_image()
+        self._assert_expected_image(image.clone())
 
     def test_numpy_to_image_success_uint8_packed(self):
         image = Image.from_numpy(PACKED_ARRAY, ImageFormat.RGB, DEVICE_CPU)
@@ -204,10 +170,7 @@ class TestImage(unittest.TestCase):
     def test_numpy_to_image_fail_with_wrong_input_type(self):
         with self.assertRaises(TypeError) as context:
             Image.from_numpy(list(PLANAR_ARRAY), ImageFormat.RGB)
-        self.assertEqual(
-            str(context.exception),
-            "The input param 'nd_array' must be of numpy's ndarray type."
-        )
+        self.assertEqual(str(context.exception), "The input param 'nd_array' must be of numpy's ndarray type.")
 
     def test_numpy_to_image_fail_with_no_contiguous(self):
         with self.assertRaises(ValueError) as context:
@@ -215,19 +178,12 @@ class TestImage(unittest.TestCase):
         self.assertIn("must be c_contiguous", str(context.exception))
 
     def test_numpy_to_image_fail_with_wrong_dtype(self):
-        wrong_dtypes = [
-            (TEST_ARRAY_INT8, np.int8),
-            (TEST_ARRAY_FLOAT32, np.float32),
-            (TEST_ARRAY_FLOAT16, np.float16)
-        ]
+        wrong_dtypes = [(TEST_ARRAY_INT8, np.int8), (TEST_ARRAY_FLOAT32, np.float32), (TEST_ARRAY_FLOAT16, np.float16)]
         for arr, dtype in wrong_dtypes:
             with self.subTest(dtype=dtype):
                 with self.assertRaises(ValueError) as context:
                     Image.from_numpy(arr, ImageFormat.RGB)
-                self.assertEqual(
-                    str(context.exception),
-                    "The input numpy's ndarray data type must be np.uint8"
-                )
+                self.assertEqual(str(context.exception), "The input numpy's ndarray data type must be np.uint8")
 
     def test_torch_to_image_success_uint8_packed(self):
         image = Image.from_torch(PACKED_TORCH, ImageFormat.RGB, DEVICE_CPU)
@@ -255,24 +211,18 @@ class TestImage(unittest.TestCase):
         wrong_dtypes = [
             (TEST_TORCH_INT8, torch.int8),
             (TEST_TORCH_FLOAT32, torch.float32),
-            (TEST_TORCH_FLOAT16, torch.float16)
+            (TEST_TORCH_FLOAT16, torch.float16),
         ]
         for t, dtype in wrong_dtypes:
             with self.subTest(dtype=dtype):
                 with self.assertRaises(ValueError) as context:
                     Image.from_torch(t, ImageFormat.RGB)
-                self.assertEqual(
-                    str(context.exception),
-                    "The input torch tensor data type must be torch.uint8"
-                )
+                self.assertEqual(str(context.exception), "The input torch tensor data type must be torch.uint8")
 
     def test_torch_to_image_fail_with_wrong_input_type(self):
         with self.assertRaises(TypeError) as context:
             Image.from_torch(np.zeros((10, 10, 3), dtype=np.uint8), ImageFormat.RGB)
-        self.assertEqual(
-            str(context.exception),
-            "The parameter 'torch_tensor' must be of torch.Tensor type."
-        )
+        self.assertEqual(str(context.exception), "The parameter 'torch_tensor' must be of torch.Tensor type.")
 
     def test_pillow_to_image_shoule_success(self):
         image = mm.Image.from_pillow(self.pillow_image)
@@ -323,9 +273,7 @@ class TestImage(unittest.TestCase):
         self.assertEqual(pillow_image.height, IM_HEIGHT)
 
     def test_pillow_to_image_and_numpy_to_image_should_same(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
 
         pillow_image = PImage.fromarray(np_arr, mode=SUPPORT_MODE)
         pillow_image_arr = np.array(pillow_image)
@@ -337,9 +285,7 @@ class TestImage(unittest.TestCase):
         self.assertTrue(np.array_equal(p_src_image.numpy(), np_arr))
 
     def test_image_crop_should_success(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
         dst_image = n_src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, mm.DeviceMode.CPU)
         self.assertEqual(dst_image.format, ImageFormat.RGB)
@@ -353,9 +299,7 @@ class TestImage(unittest.TestCase):
         self.assertTrue(np.array_equal(img1, img2))
 
     def test_image_crop_should_success_with_default_params(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
         dst_image = n_src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH)
         self.assertEqual(dst_image.format, ImageFormat.RGB)
@@ -369,35 +313,23 @@ class TestImage(unittest.TestCase):
         self.assertTrue(np.array_equal(img1, img2))
 
     def test_image_crop_should_fail_with_invalid_params(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
         with self.assertRaises(AttributeError):
-            dst_image = n_src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, 1)
+            _dst_image = n_src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, 1)
         with self.assertRaises(RuntimeError):
-            dst_image = n_src_image.crop(0, 0, 0, 0, mm.DeviceMode.CPU)
+            _dst_image = n_src_image.crop(0, 0, 0, 0, mm.DeviceMode.CPU)
         with self.assertRaises(RuntimeError):
-            dst_image = n_src_image.crop(
-                0, 0, HEIGHT_840 + 1, WIDTH_960 + 1, mm.DeviceMode.CPU
-            )
-        np_arr = np.random.randint(
-            0, 256, (THREE_CHANNEL, HEIGHT_840, WIDTH_960), dtype=np.uint8
-        )
+            _dst_image = n_src_image.crop(0, 0, HEIGHT_840 + 1, WIDTH_960 + 1, mm.DeviceMode.CPU)
+        np_arr = np.random.randint(0, 256, (THREE_CHANNEL, HEIGHT_840, WIDTH_960), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB_PLANAR)
         with self.assertRaises(RuntimeError):
-            dst_image = n_src_image.crop(
-                0, 0, CROP_HEIGHT, CROP_WIDTH, mm.DeviceMode.CPU
-            )
+            _dst_image = n_src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, mm.DeviceMode.CPU)
 
     def test_image_resize_success_with_valid_params(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
-        dst_image = n_src_image.resize(
-            (RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC, mm.DeviceMode.CPU
-        )
+        dst_image = n_src_image.resize((RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC, mm.DeviceMode.CPU)
         self.assertEqual(dst_image.format, ImageFormat.RGB)
         self.assertEqual(dst_image.dtype, DataType.UINT8)
         self.assertEqual(dst_image.size, [RESIZE_WIDTH, RESIZE_HEIGHT])
@@ -409,13 +341,9 @@ class TestImage(unittest.TestCase):
         self.assertTrue(np.array_equal(img1, img2))
 
     def test_image_resize_success_with_default_params(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
-        dst_image = n_src_image.resize(
-            (RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC
-        )
+        dst_image = n_src_image.resize((RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC)
         self.assertEqual(dst_image.format, ImageFormat.RGB)
         self.assertEqual(dst_image.dtype, DataType.UINT8)
         self.assertEqual(dst_image.size, [RESIZE_WIDTH, RESIZE_HEIGHT])
@@ -427,36 +355,28 @@ class TestImage(unittest.TestCase):
         self.assertTrue(np.array_equal(img1, img2))
 
     def test_image_resize_failed_with_invalid_params(self):
-        np_arr = np.random.randint(
-            0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB)
         with self.assertRaises(AttributeError):
-            dst_image = n_src_image.resize(
-                (RESIZE_WIDTH, RESIZE_HEIGHT), 1, mm.DeviceMode.CPU
-            )
+            _dst_image = n_src_image.resize((RESIZE_WIDTH, RESIZE_HEIGHT), 1, mm.DeviceMode.CPU)
         with self.assertRaises(AttributeError):
-            dst_image = n_src_image.resize(
-                (RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC, 1
-            )
+            _dst_image = n_src_image.resize((RESIZE_WIDTH, RESIZE_HEIGHT), mm.Interpolation.BICUBIC, 1)
         with self.assertRaises(RuntimeError):
-            dst_image = n_src_image.resize(
+            _dst_image = n_src_image.resize(
                 (INVALID_WIDTH, INVALID_HEIGHT),
                 mm.Interpolation.BICUBIC,
                 mm.DeviceMode.CPU,
             )
         with self.assertRaises(ValueError):
-            dst_image = n_src_image.resize(
+            _dst_image = n_src_image.resize(
                 (RESIZE_WIDTH, RESIZE_WIDTH, RESIZE_WIDTH),
                 mm.Interpolation.BICUBIC,
                 mm.DeviceMode.CPU,
             )
-        np_arr = np.random.randint(
-            0, 256, (THREE_CHANNEL, HEIGHT_840, WIDTH_960), dtype=np.uint8
-        )
+        np_arr = np.random.randint(0, 256, (THREE_CHANNEL, HEIGHT_840, WIDTH_960), dtype=np.uint8)
         n_src_image = mm.Image.from_numpy(np_arr, ImageFormat.RGB_PLANAR)
         with self.assertRaises(RuntimeError):
-            dst_image = n_src_image.resize(
+            _dst_image = n_src_image.resize(
                 (RESIZE_WIDTH, RESIZE_HEIGHT),
                 mm.Interpolation.BICUBIC,
                 mm.DeviceMode.CPU,
@@ -484,7 +404,7 @@ class TestImage(unittest.TestCase):
     def test_image_to_tensor_should_failed_with_invalid_target_format(self):
         image = Image.from_pillow(self.pillow_image)
         with self.assertRaises(RuntimeError) as context:
-            tensor = image.to_tensor(TensorFormat.ND)
+            _tensor = image.to_tensor(TensorFormat.ND)
         expected_message = "Failed to execute 'to tensor' operator, please ensure your inputs are valid."
         self.assertEqual(str(context.exception), expected_message)
 

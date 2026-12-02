@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: UTF-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """
 Description: python video decode test.
 Author: ACC SDK
@@ -22,10 +16,8 @@ Create: 2025
 History: NA
 """
 
-
 import os
 import sys
-import ctypes
 from accsdk_pytest import BaseTestCase
 import acc
 
@@ -111,6 +103,7 @@ class TestPyVideo(BaseTestCase):
         os.chmod(VALID_VIDEO_PATH, 0o440)
         with self.assertRaises(RuntimeError):
             acc.video_decode(VALID_VIDEO_PATH, DEVICE_CPU, target_indices, 20)
+
 
 if __name__ == '__main__':
     failed = TestPyVideo.run_tests()

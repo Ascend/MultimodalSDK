@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 import os
 import ctypes
@@ -33,8 +27,16 @@ except Exception as e:
     raise RuntimeError(f"Failed to load library {lib_path}: {str(e)}") from e
 
 
+# Load the shared library before importing modules that use the native bindings.
 from accdata.pipeline import Pipeline  # noqa: E402
-from accdata.ops import external_source, to_tensor, resize_crop, normalize, to_tensor_resize_crop_norm, qwen_fusion_op  # noqa: E402
+from accdata.ops import (  # noqa: E402
+    external_source,
+    to_tensor,
+    resize_crop,
+    normalize,
+    to_tensor_resize_crop_norm,
+    qwen_fusion_op,
+)
 from accdata.plugin.pytorch import to_torch_tensorlist, to_accdata_tensorlist  # noqa: E402
 
 

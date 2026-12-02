@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -85,15 +80,13 @@ class CMakeBuild(build_ext):
         if not build_path.exists():
             build_path.mkdir(parents=True)
 
-        subprocess.run(
-            ["cmake", ext.sourcedir, *cmake_args], cwd=build_path, check=True
-        )
-        subprocess.run(
-            ["cmake", "--build", ".", *build_args], cwd=build_path, check=True
-        )
-        subprocess.run(
-            ["cmake", "--install", "."], cwd=build_path, check=True
-        )
+        cmake = shutil.which("cmake")
+        if cmake is None:
+            raise FileNotFoundError("CMake executable was not found on PATH")
+        cmake = str(Path(cmake).resolve())
+        subprocess.run([cmake, ext.sourcedir, *cmake_args], cwd=build_path, check=True)
+        subprocess.run([cmake, "--build", ".", *build_args], cwd=build_path, check=True)
+        subprocess.run([cmake, "--install", "."], cwd=build_path, check=True)
 
 
 # The information here can also be placed in setup.cfg - better separation of

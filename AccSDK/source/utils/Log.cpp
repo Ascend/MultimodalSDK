@@ -1,33 +1,29 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Log Cpp file.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 
-#include <iostream>
-#include <mutex>
-#include <iomanip>
-#include <ctime>
-#include <map>
-#include <string>
-#include <cstring>
 #include <algorithm>
+#include <cstring>
+#include <ctime>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <mutex>
+#include <string>
+
 #include "acc/utils/LogImpl.h"
 #include "logger.h"
 namespace Acc {
@@ -37,8 +33,7 @@ const size_t MAX_LOG_LENGTH = 1024;
 constexpr unsigned char ASCII_END = 0x7F;
 std::mutex g_logMutex;
 
-char* FilterInvalidChar(const char* msg)
-{
+char* FilterInvalidChar(const char* msg) {
     // 256-size static lookup table, O(1) time complexity
     static bool invalidCharsLookup[256] = {false};
     static bool isInitialized = false;
@@ -56,9 +51,9 @@ char* FilterInvalidChar(const char* msg)
 
     size_t msgLen = strlen(msg);
     size_t maxLen = std::min(msgLen, MAX_LOG_LENGTH);
-    char* filteredMsg = new(std::nothrow) char[maxLen + 1];
+    char* filteredMsg = new (std::nothrow) char[maxLen + 1];
     if (filteredMsg == nullptr) {
-        throw std::runtime_error("Malloc space for log message faild, please check system is functioning properly.");
+        throw std::runtime_error("Malloc space for log message failed, please check system is functioning properly.");
     }
 
     // the current valid character position
@@ -84,8 +79,7 @@ char* FilterInvalidChar(const char* msg)
 }
 
 // Default Log Processing Function
-void LogFnx(LogLevel level, const char* message, const char* file, int line, const char* function)
-{
+void LogFnx(LogLevel level, const char* message, const char* file, int line, const char* function) {
     static const char* levelStr[] = {"DEBUG", "INFO", "WARN", "ERROR", "FATAL"};
     // Filter invalid characters.
     char* filteredMessage = FilterInvalidChar(message);
@@ -116,8 +110,7 @@ LogFn g_LogFn = LogFnx;
 // Global min log level
 LogLevel g_MinLogLevel = LogLevel::INFO;
 
-void Log(LogLevel level, const char* message, const char* file, int line, const char* function)
-{
+void Log(LogLevel level, const char* message, const char* file, int line, const char* function) {
     if (message == nullptr || message[0] == '\0') {
         return;
     }
@@ -129,25 +122,20 @@ void Log(LogLevel level, const char* message, const char* file, int line, const 
     }
 }
 
-void AccDataLogHook(acclib::accdata::LogLevel, const char* msg, const char* file, int line, const char* function)
-{
+void AccDataLogHook(acclib::accdata::LogLevel, const char* msg, const char* file, int line, const char* function) {
     Log(Acc::LogLevel::DEBUG, msg, file, line, function);
 }
-} // namespace
+}  // namespace
 
 LogMessage::LogMessage(LogLevel level, const char* file, int line, const char* function)
-    : level_(level), file_(file), line_(line), function_(function)
-{
-}
+    : level_(level), file_(file), line_(line), function_(function) {}
 
-LogMessage::~LogMessage()
-{
+LogMessage::~LogMessage() {
     std::string msg = sstream_.str();
     Log(level_, msg.c_str(), file_, line_, function_);
 }
 
-void RegisterLogConf(LogLevel minLevel, LogFn fn)
-{
+void RegisterLogConf(LogLevel minLevel, LogFn fn) {
     // Avoid deadlocks
     {
         std::lock_guard<std::mutex> lock(g_logMutex);
@@ -163,4 +151,4 @@ void RegisterLogConf(LogLevel minLevel, LogFn fn)
         LogWarn << "An empty function is input. Use the default log function.";
     }
 }
-} // namespace Acc
+}  // namespace Acc

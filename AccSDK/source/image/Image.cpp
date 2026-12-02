@@ -1,36 +1,33 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Processing of the Image Class.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 #include "acc/image/Image.h"
-#include <numeric>
-#include <stdexcept>
-#include <fstream>
+
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <memory>
+#include <numeric>
+#include <stdexcept>
+
 #include "acc/ErrorCode.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/tensor/Tensor.h"
-#include "acc/utils/ImageUtils.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/ImageUtils.h"
+#include "acc/utils/LogImpl.h"
 namespace {
 using namespace Acc;
 constexpr int32_t CPU_DEVICE_ID = -1;
@@ -46,8 +43,7 @@ constexpr size_t INDEX_1 = 1;
 constexpr size_t INDEX_2 = 2;
 constexpr size_t INDEX_3 = 3;
 
-constexpr ErrorCode GetImageChannel(size_t& imChannel, ImageFormat imFormat)
-{
+constexpr ErrorCode GetImageChannel(size_t& imChannel, ImageFormat imFormat) {
     switch (imFormat) {
         case ImageFormat::RGB:
             [[fallthrough]];
@@ -64,8 +60,7 @@ constexpr ErrorCode GetImageChannel(size_t& imChannel, ImageFormat imFormat)
     }
 }
 
-constexpr ErrorCode GetTensorFormatFromImage(TensorFormat& tensorFormat, ImageFormat imFormat)
-{
+constexpr ErrorCode GetTensorFormatFromImage(TensorFormat& tensorFormat, ImageFormat imFormat) {
     switch (imFormat) {
         case ImageFormat::RGB:
             [[fallthrough]];
@@ -83,10 +78,8 @@ constexpr ErrorCode GetTensorFormatFromImage(TensorFormat& tensorFormat, ImageFo
     }
 }
 
-
 ErrorCode GetTensorShapeFromImage(std::vector<size_t>& tensorShape, const std::vector<size_t>& imSize,
-                                  ImageFormat imFormat)
-{
+                                  ImageFormat imFormat) {
     ErrorCode ret = CheckImSize(imSize);
     if (ret != SUCCESS) {
         LogError << "Check image size failed." << GetErrorInfo(ret);
@@ -122,8 +115,7 @@ ErrorCode GetTensorShapeFromImage(std::vector<size_t>& tensorShape, const std::v
     }
 }
 
-void CheckDeviceFromConstructor(const char* device)
-{
+void CheckDeviceFromConstructor(const char* device) {
     if (device == nullptr || strcmp(device, "cpu") != 0) {
         LogError << "Illegal device. Only 'cpu' is supported now.";
         throw std::runtime_error("Invalid parameter: device must be 'cpu'.");
@@ -131,8 +123,7 @@ void CheckDeviceFromConstructor(const char* device)
 }
 
 void InitFromRawData(const std::vector<size_t>& imSize, ImageFormat imFormat, DataType dataType,
-                     TensorFormat& tensorFormat, std::vector<size_t>& tensorShape)
-{
+                     TensorFormat& tensorFormat, std::vector<size_t>& tensorShape) {
     if (dataType != DataType::UINT8) {
         LogError << "Create image failed, Image datatype is invalid. Only support uint8.";
         throw std::runtime_error("Create image failed, Image datatype is invalid.");
@@ -150,11 +141,11 @@ void InitFromRawData(const std::vector<size_t>& imSize, ImageFormat imFormat, Da
         throw std::runtime_error("Create image failed, image size or format is invalid.");
     }
 }
-} // namespace
+}  // namespace
 
 namespace Acc {
-Image::Image(void* data, const std::vector<size_t>& imSize, ImageFormat imFormat, DataType dataType, const char* device)
-{
+Image::Image(void* data, const std::vector<size_t>& imSize, ImageFormat imFormat, DataType dataType,
+             const char* device) {
     CheckDeviceFromConstructor(device);
     TensorFormat tensorFormat = TensorFormat::ND;
     std::vector<size_t> tensorShape;
@@ -165,8 +156,7 @@ Image::Image(void* data, const std::vector<size_t>& imSize, ImageFormat imFormat
 }
 
 Image::Image(std::shared_ptr<void> dataPtr, const std::vector<size_t>& imSize, ImageFormat imFormat, DataType dataType,
-             const char* device)
-{
+             const char* device) {
     CheckDeviceFromConstructor(device);
     TensorFormat tensorFormat = TensorFormat::ND;
     std::vector<size_t> tensorShape;
@@ -177,8 +167,7 @@ Image::Image(std::shared_ptr<void> dataPtr, const std::vector<size_t>& imSize, I
 }
 
 // Loaded through a path
-Image::Image(const char* path, const char* device)
-{
+Image::Image(const char* path, const char* device) {
     LogDebug << "Create Image from path.";
     int imWidth;
     int imHeight;
@@ -201,8 +190,7 @@ Image::Image(const char* path, const char* device)
 }
 
 // Deep copy of data
-ErrorCode Image::Clone(Image& other) const
-{
+ErrorCode Image::Clone(Image& other) const {
     LogDebug << "Clone Image.";
     if (this == &other) {
         LogError << "Copy image failed. Clone source and target are the same.";
@@ -220,48 +208,21 @@ ErrorCode Image::Clone(Image& other) const
 }
 
 // Obtain image attributes
-const std::vector<size_t>& Image::Size() const
-{
-    return size_;
-}
+const std::vector<size_t>& Image::Size() const { return size_; }
 
-size_t Image::Width() const
-{
-    return size_[0];
-}
+size_t Image::Width() const { return size_[0]; }
 
-size_t Image::Height() const
-{
-    return size_[1];
-}
+size_t Image::Height() const { return size_[1]; }
 
-ImageFormat Image::Format() const
-{
-    return format_;
-}
+ImageFormat Image::Format() const { return format_; }
 
-DataType Image::DType() const
-{
-    return tensor_.DType();
-}
+DataType Image::DType() const { return tensor_.DType(); }
 
-std::unique_ptr<char[]> Image::Device() const
-{
-    return tensor_.Device();
-}
+std::unique_ptr<char[]> Image::Device() const { return tensor_.Device(); }
 
-size_t Image::NumBytes() const
-{
-    return tensor_.NumBytes();
-}
+size_t Image::NumBytes() const { return tensor_.NumBytes(); }
 
-void* Image::Ptr() const
-{
-    return tensor_.Ptr();
-}
+void* Image::Ptr() const { return tensor_.Ptr(); }
 
-Tensor& Image::GetTensor() const
-{
-    return tensor_;
-}
-} // namespace Acc
+Tensor& Image::GetTensor() const { return tensor_; }
+}  // namespace Acc

@@ -1,41 +1,36 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Processing of the Tensor Class.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 #include "acc/tensor/Tensor.h"
+
+#include <algorithm>
+#include <climits>
 #include <iostream>
 #include <numeric>
-#include <climits>
-#include <algorithm>
-#include <iostream>
-#include "securec.h"
-#include "acc/utils/LogImpl.h"
+
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/LogImpl.h"
+#include "securec.h"
 namespace {
 constexpr int32_t CAN_ACCESS_FLAG = 1;
 constexpr int32_t FOUR_DIM = 4;
 constexpr int32_t DEVICE_CPU = -1;
-} // namespace
+}  // namespace
 namespace Acc {
-void Tensor::FillAuxInfo()
-{
+void Tensor::FillAuxInfo() {
     // Calculate caches
     auxInfo_.elementNums =
         std::accumulate(shape_.begin(), shape_.end(), static_cast<size_t>(1), std::multiplies<size_t>());
@@ -59,8 +54,7 @@ void Tensor::FillAuxInfo()
     }
 }
 
-void Tensor::CheckTensorParams()
-{
+void Tensor::CheckTensorParams() {
     if (dataPtr_ == nullptr) {
         LogError << "Illegal data. Data should not be nullptr." << GetErrorInfo(ERR_INVALID_POINTER);
         throw std::runtime_error("Invalid parameter.");
@@ -86,8 +80,7 @@ Tensor::Tensor(void* data, const std::vector<size_t>& shape, DataType dataType, 
       dataType_(dataType),
       format_(format),
       dataPtr_(std::shared_ptr<void>(data, [](void*) {})),
-      device_(device ? device : "")
-{
+      device_(device ? device : "") {
     CheckTensorParams();
     FillAuxInfo();
 }
@@ -99,20 +92,18 @@ Tensor::Tensor(std::shared_ptr<void> dataPtr, const std::vector<size_t>& shape, 
       dataType_(dataType),
       format_(format),
       dataPtr_(dataPtr),
-      device_(device ? device : "")
-{
+      device_(device ? device : "") {
     CheckTensorParams();
     FillAuxInfo();
 }
 
-ErrorCode Tensor::Clone(Tensor& tensor) const
-{
+ErrorCode Tensor::Clone(Tensor& tensor) const {
     if (dataPtr_ == nullptr || auxInfo_.totalBytes == 0) {
         LogWarn << "Current tensor is empty, the clone operation is invalid.";
         return SUCCESS;
     }
     // Malloc dst memory and copy scr memory to dst memory
-    char* data = new(std::nothrow) char[auxInfo_.totalBytes];
+    char* data = new (std::nothrow) char[auxInfo_.totalBytes];
     if (data == nullptr) {
         LogError << "Failed to malloc for tensor." << GetErrorInfo(ERR_BAD_ALLOC);
         return ERR_BAD_ALLOC;
@@ -128,8 +119,7 @@ ErrorCode Tensor::Clone(Tensor& tensor) const
     return SUCCESS;
 }
 
-ErrorCode Tensor::SetFormat(TensorFormat tensorFormat)
-{
+ErrorCode Tensor::SetFormat(TensorFormat tensorFormat) {
     if (tensorFormat == format_) {
         return SUCCESS;
     }
@@ -146,18 +136,11 @@ ErrorCode Tensor::SetFormat(TensorFormat tensorFormat)
     return ERR_INVALID_PARAM;
 }
 
-const std::vector<size_t>& Tensor::Shape() const
-{
-    return shape_;
-}
+const std::vector<size_t>& Tensor::Shape() const { return shape_; }
 
-DataType Tensor::DType() const
-{
-    return dataType_;
-}
+DataType Tensor::DType() const { return dataType_; }
 
-std::unique_ptr<char[]> Tensor::Device() const
-{
+std::unique_ptr<char[]> Tensor::Device() const {
     auto ptr = std::make_unique<char[]>(device_.size() + 1);
     auto ret = strcpy_s(ptr.get(), device_.size() + 1, device_.c_str());
     if (ret != 0) {
@@ -168,28 +151,13 @@ std::unique_ptr<char[]> Tensor::Device() const
     return ptr;
 };
 
-TensorFormat Tensor::Format() const
-{
-    return format_;
-}
+TensorFormat Tensor::Format() const { return format_; }
 
-size_t Tensor::NumBytes() const
-{
-    return auxInfo_.totalBytes;
-}
+size_t Tensor::NumBytes() const { return auxInfo_.totalBytes; }
 
-void* Tensor::Ptr() const
-{
-    return dataPtr_.get();
-}
+void* Tensor::Ptr() const { return dataPtr_.get(); }
 
-std::shared_ptr<void> Tensor::SharedPtr() const
-{
-    return dataPtr_;
-}
+std::shared_ptr<void> Tensor::SharedPtr() const { return dataPtr_; }
 
-TensorAuxInfo Tensor::AuxInfo() const
-{
-    return auxInfo_;
-}
-} // namespace Acc
+TensorAuxInfo Tensor::AuxInfo() const { return auxInfo_; }
+}  // namespace Acc

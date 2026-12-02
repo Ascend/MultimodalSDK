@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-3-21 9:00:00
@@ -27,8 +22,7 @@
 namespace acclib {
 namespace accdata {
 
-std::ostream &operator << (std::ostream &os, TensorDataType layout)
-{
+std::ostream &operator<<(std::ostream &os, TensorDataType layout) {
     switch (layout) {
         case TensorDataType::UINT8:
             os << "UINT8";
@@ -46,8 +40,7 @@ std::ostream &operator << (std::ostream &os, TensorDataType layout)
     return os;
 }
 
-int32_t TensorDataTypeSize(TensorDataType dataType)
-{
+int32_t TensorDataTypeSize(TensorDataType dataType) {
     switch (dataType) {
         case TensorDataType::UINT8:
             return sizeof(uint8_t);
@@ -61,8 +54,7 @@ int32_t TensorDataTypeSize(TensorDataType dataType)
     }
 }
 
-std::ostream &operator << (std::ostream &os, TensorLayout layout)
-{
+std::ostream &operator<<(std::ostream &os, TensorLayout layout) {
     switch (layout) {
         case TensorLayout::PLAIN:
             os << "PLAIN";
@@ -80,11 +72,9 @@ std::ostream &operator << (std::ostream &os, TensorLayout layout)
     return os;
 }
 
-
-std::shared_ptr<AccDataTensorList> AccDataTensorList::Create(uint64_t batchSize)
-{
+std::shared_ptr<AccDataTensorList> AccDataTensorList::Create(uint64_t batchSize) {
     return std::make_shared<TensorList>(batchSize);
 }
 
-}
-}
+}  // namespace accdata
+}  // namespace acclib

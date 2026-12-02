@@ -1,14 +1,9 @@
 /*
- * -------------------------------------------------------------------------
- *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
- *
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
- *
- *           http://license.coscl.org.cn/MulanPSL2
- *
+ *          http://license.coscl.org.cn/MulanPSL2
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
  * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
@@ -24,8 +19,7 @@
 #include "acc/tensor/Tensor.h"
 #include "acc/tensor/TensorOps.h"
 using namespace Acc;
-namespace
-{
+namespace {
 constexpr size_t BATCH_SIZE_ONE = 1;
 constexpr size_t BATCH_SIZE_TWO = 2;
 constexpr size_t SHAPE_1920 = 1920;
@@ -50,20 +44,16 @@ std::vector<uint8_t> g_vector1080PHalfUint8Value200(BATCH_SIZE_TWO* SHAPE_960* S
 std::vector<float> g_vector1080PFloatValue100(SHAPE_1920* SHAPE_1080* CHANNEL_THREE, VALID_VALUE_FLOAT);
 std::vector<float> g_vector1080PFloatValue100New(SHAPE_1920* SHAPE_1080* CHANNEL_THREE, VALID_VALUE_FLOAT_NEW);
 
-class TensorOpsTest : public testing::Test
-{
-};
+class TensorOpsTest : public testing::Test {};
 
-TEST_F(TensorOpsTest, Test_TensorCrop_Success_With_ImplicitMalloc)
-{
+TEST_F(TensorOpsTest, Test_TensorCrop_Success_With_ImplicitMalloc) {
     Tensor src(g_vector1080PUint8Value100.data(), SHAPE1_NHWC, DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst;
     auto ret = TensorCrop(src, dst, 0, 0, CROP_HEIGHT, CROP_WIDTH, DeviceMode::CPU);
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Premalloced_Dst_Is_The_Same_As_Src)
-{
+TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Premalloced_Dst_Is_The_Same_As_Src) {
     Tensor src(g_vector1080PUint8Value100.data(), SHAPE1_NHWC, DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, CROP_HEIGHT, CROP_WIDTH, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
@@ -71,8 +61,7 @@ TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Premalloced_Dst_Is_The_Same_As
     EXPECT_EQ(ret, ERR_BAD_COPY);
 }
 
-TEST_F(TensorOpsTest, Test_TensorCrop_Success_With_Premalloced_Dst)
-{
+TEST_F(TensorOpsTest, Test_TensorCrop_Success_With_Premalloced_Dst) {
     Tensor src(g_vector1080PUint8Value100.data(), SHAPE1_NHWC, DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PHalfUint8Value100.data(), {BATCH_SIZE_ONE, CROP_HEIGHT, CROP_WIDTH, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
@@ -80,8 +69,7 @@ TEST_F(TensorOpsTest, Test_TensorCrop_Success_With_Premalloced_Dst)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Invalid_Params)
-{
+TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Invalid_Params) {
     Tensor src(g_vector1080PUint8Value100.data(), SHAPE1_NHWC, DataType::UINT8, TensorFormat::NCHW, CPU);
     Tensor dst(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, CROP_HEIGHT, CROP_WIDTH, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NCHW, CPU);
@@ -111,8 +99,7 @@ TEST_F(TensorOpsTest, Test_TensorCrop_Failed_With_Invalid_Params)
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu)
-{
+TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PHalfUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_540, SHAPE_960, CHANNEL_THREE},
@@ -142,8 +129,7 @@ TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu_With_ImplicitMalloc)
-{
+TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu_With_ImplicitMalloc) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst;
@@ -157,8 +143,7 @@ TEST_F(TensorOpsTest, Test_TensorResize_Success_Use_Cpu_With_ImplicitMalloc)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorResize_Should_Return_Failed_Use_Cpu_With_Invalid_Params)
-{
+TEST_F(TensorOpsTest, Test_TensorResize_Should_Return_Failed_Use_Cpu_With_Invalid_Params) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PHalfUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_540, SHAPE_960, CHANNEL_THREE},
@@ -199,8 +184,7 @@ TEST_F(TensorOpsTest, Test_TensorResize_Should_Return_Failed_Use_Cpu_With_Invali
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NHWC)
-{
+TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NHWC) {
     Tensor src(g_vector1080PFloatValue100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::FLOAT32, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PFloatValue100New.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
@@ -211,8 +195,7 @@ TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NHWC)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NCHW)
-{
+TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NCHW) {
     Tensor src(g_vector1080PFloatValue100.data(), {BATCH_SIZE_ONE, CHANNEL_THREE, SHAPE_1080, SHAPE_1920},
                DataType::FLOAT32, TensorFormat::NCHW, CPU);
     Tensor dst(g_vector1080PFloatValue100New.data(), {BATCH_SIZE_ONE, CHANNEL_THREE, SHAPE_1080, SHAPE_1920},
@@ -223,8 +206,7 @@ TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_NCHW)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_ImplicitMalloc)
-{
+TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_ImplicitMalloc) {
     Tensor src(g_vector1080PFloatValue100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::FLOAT32, TensorFormat::NHWC, CPU);
     Tensor dst;
@@ -234,8 +216,7 @@ TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Success_With_ImplicitMa
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Param)
-{
+TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Param) {
     std::vector<float> mean = {0.1f, 0.1f, 0.1f};
     std::vector<float> std = {0.1f, 0.1f, 0.1f};
     Tensor dst;
@@ -259,8 +240,7 @@ TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Par
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Dtype)
-{
+TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Dtype) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_TWO, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst;
@@ -270,8 +250,7 @@ TEST_F(TensorOpsTest, Test_TensorNormalize_Should_Return_Failed_With_Invalid_Dty
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success)
-{
+TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst;
@@ -283,8 +262,7 @@ TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Target_format)
-{
+TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Target_format) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst;
@@ -292,8 +270,7 @@ TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Targ
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success_With_NCHW_Input)
-{
+TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success_With_NCHW_Input) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, CHANNEL_THREE, SHAPE_1080, SHAPE_1920},
                DataType::UINT8, TensorFormat::NCHW, CPU);
     Tensor dst;
@@ -305,8 +282,7 @@ TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Success_With_NCHW_Input)
     EXPECT_EQ(ret, SUCCESS);
 }
 
-TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Input)
-{
+TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Input) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::ND, CPU);
     Tensor dst;
@@ -319,8 +295,7 @@ TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Inpu
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Output)
-{
+TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Output) {
     Tensor src(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
                DataType::UINT8, TensorFormat::NHWC, CPU);
     Tensor dst(g_vector1080PUint8Value100.data(), {BATCH_SIZE_ONE, SHAPE_1080, SHAPE_1920, CHANNEL_THREE},
@@ -330,8 +305,7 @@ TEST_F(TensorOpsTest, Test_TensorToTensor_Should_Return_Failed_With_Invalid_Outp
 }
 }  // namespace
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
     testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
     return ret;

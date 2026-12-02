@@ -1,38 +1,34 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2026 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 from typing import List, Tuple
 from io import BytesIO
 import base64
+from importlib import import_module
 
 from PIL import Image
 import cv2
 from openai import OpenAI
 
 
+def _encode_image(img: Image.Image, img_format: str) -> str:
+    img_rgb = img.convert('RGB') if img.mode != 'RGB' else img
+    with BytesIO() as buffer:
+        img_rgb.save(buffer, format=img_format)
+        return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+
 def imgs_to_base64_list(imgs: List[Image.Image], img_format="JPEG") -> List[str]:
-    base64_list = []
-    for img in imgs:
-        img_rgb = img.convert('RGB') if img.mode != 'RGB' else img
-        with BytesIO() as buffer:
-            img_rgb.save(buffer, format=img_format)
-            base64_list.append(base64.b64encode(buffer.getvalue()).decode("utf-8"))
-    return base64_list
+    return [_encode_image(img, img_format) for img in imgs]
 
 
 def create_messages(prompt: str, base64_images: List[str]) -> dict:
@@ -57,7 +53,7 @@ def extract_frames_from_video(video_path: str, resize: Tuple[int, int] = (1280, 
         return cache[video_path]
 
     try:
-        import decord
+        decord = import_module('decord')
     except ImportError as e:
         raise ValueError("请安装decord: pip install decord") from e
     try:
@@ -85,10 +81,9 @@ def extract_frames_from_video(video_path: str, resize: Tuple[int, int] = (1280, 
 
 
 def send_messages(client: OpenAI, model_name: str, messages: list, max_tokens: int = 1024, seed: int = 0) -> str:
+    request = dict(messages=messages, model=model_name, max_completion_tokens=max_tokens, temperature=0, seed=seed)
     try:
-        chat_completion = client.chat.completions.create(
-            messages=messages, model=model_name, max_completion_tokens=max_tokens, temperature=0, seed=seed
-        )
+        chat_completion = client.chat.completions.create(**request)
     except Exception as e:
         raise ValueError(f"failed to get llm response: {e}") from e
     return chat_completion.choices[0].message.content

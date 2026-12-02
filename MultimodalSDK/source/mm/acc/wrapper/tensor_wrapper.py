@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 from .._impl import acc as _acc
 from .data_type import DataType, TensorFormat, DeviceMode
-from .util import ObjectWrapper
+from .util import (
+    ObjectWrapper,
+    _import_optional,
+    _require_contiguous_ndarray,
+    _require_contiguous_torch_tensor,
+    _require_cpu_tensor,
+)
 
 
 class Tensor:
@@ -36,17 +36,7 @@ class Tensor:
         Returns:
             Tensor: dst tensor
         """
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
-
-        if not isinstance(nd_array, np.ndarray):
-            raise TypeError("The input param 'nd_array' must be of numpy's ndarray type.")
-
-        if not nd_array.flags['C_CONTIGUOUS']:
-            raise ValueError("The input param 'nd_array' must be c_contiguous. Please use np.ascontiguousarray() "
-                             "to convert the array to C-contiguous format before passing it to this function.")
+        np = _require_contiguous_ndarray(nd_array)
 
         if nd_array.dtype not in (np.int8, np.uint8, np.float32):
             raise ValueError("The input numpy's ndarray data type must be in [np.int8/np.uint8/np.float32]")
@@ -69,26 +59,12 @@ class Tensor:
         Returns:
             Tensor: dst tensor
         """
-        try:
-            import torch
-        except ImportError as e:
-            raise ImportError(f"Please install torch firstly, error: {e}") from e
-
-        if not isinstance(torch_tensor, torch.Tensor):
-            raise TypeError("The parameter 'torch_tensor' must be of torch.Tensor type.")
-
-        if not torch_tensor.is_contiguous():
-            raise ValueError("The parameter 'torch_tensor' must be c_contiguous. Please "
-                             "use torch_tensor.contiguous() to convert the tensor to "
-                             "contiguous format before passing it to this function.")
+        torch = _require_contiguous_torch_tensor(torch_tensor)
 
         if torch_tensor.dtype not in (torch.int8, torch.uint8, torch.float32):
             raise ValueError("The input torch_tensor's data type must be in [torch.int8/torch.uint8/torch.float32]")
 
-        if torch_tensor.device.type != 'cpu':
-            raise ValueError("The parameter 'torch_tensor' must be on CPU device, "
-                             "Please use torch_tensor.cpu() to move the tensor to CPU "
-                             "before passing it to this function.")
+        _require_cpu_tensor(torch_tensor)
 
         # Convert PyTorch tensor to NumPy ndarray
         # This creates a view of the tensor data without copying (CPU process solution)
@@ -170,10 +146,7 @@ class Tensor:
         Returns:
             nd_array: dst numpy.ndarray instance
         """
-        try:
-            import numpy as np
-        except ImportError as e:
-            raise ImportError(f"Please install numpy firstly, error: {e}") from e
+        np = _import_optional("numpy")
 
         # Get the numpy __array_interface__ dictionary from the underlying C++ object
         # If an error occurs, an exception will be raised.
@@ -186,10 +159,7 @@ class Tensor:
         Returns:
             torch_tensor: dst torch.Tensor instance
         """
-        try:
-            import torch
-        except ImportError as e:
-            raise ImportError(f"Please install torch firstly, error: {e}") from e
+        torch = _import_optional("torch")
 
         # Convert tensor to CPU, then to numpy array, and finally back to torch tensor
         # This ensures the tensor is processed on CPU (CPU process solution)

@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-11 17:00:00
@@ -24,17 +24,16 @@
 #ifndef ACCDATA_SRC_CPP_OPERATOR_OP_SPEC_H_
 #define ACCDATA_SRC_CPP_OPERATOR_OP_SPEC_H_
 
-#include <vector>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
-#include "common/accdata_logger.h"
-#include "common/traits.h"
-#include "common/check.h"
-#include "pipeline/workspace/workspace.h"
-
-#include "op_arg.h"
 #include "accdata_op_spec.h"
+#include "common/accdata_logger.h"
+#include "common/check.h"
+#include "common/traits.h"
+#include "op_arg.h"
+#include "pipeline/workspace/workspace.h"
 
 namespace acclib {
 namespace accdata {
@@ -58,8 +57,7 @@ public:
      * To ensure correct type conversion and simplify implementation, only std::vector are supported.
      */
     template <typename T>
-    static constexpr bool IsValidArgType()
-    {
+    static constexpr bool IsValidArgType() {
         return std::is_same_v<T, bool> || std::is_same_v<T, std::vector<bool>> || std::is_same_v<T, int64_t> ||
                std::is_same_v<T, std::vector<int64_t>> || std::is_same_v<T, float> ||
                std::is_same_v<T, std::vector<float>> || std::is_same_v<T, std::string> ||
@@ -72,9 +70,7 @@ public:
      *
      * @param [in] name     Operator name.
      */
-    explicit OpSpec(const std::string& name) : mOpName(name)
-    {
-    }
+    explicit OpSpec(const std::string& name) : mOpName(name) {}
 
     /**
      * @brief Add Operator's input.
@@ -84,7 +80,7 @@ public:
      * @param [in] device   Device where the input is located.
      * @return OpSpec&
      */
-    AccDataOpSpec& AddInput(const std::string& name, const std::string& device);
+    AccDataOpSpec& AddInput(const std::string& name, const std::string& device) override;
 
     /**
      * @brief Add Operator's output.
@@ -94,7 +90,7 @@ public:
      * @param [in] device   Device where the output is located.
      * @return OpSpec&
      */
-    AccDataOpSpec& AddOutput(const std::string& name, const std::string& device);
+    AccDataOpSpec& AddOutput(const std::string& name, const std::string& device) override;
 
     /**
      * @brief Add Operator's argument whose value is specified by the input.
@@ -106,8 +102,7 @@ public:
      * @param [in] overwrite    Whether to overwrite the input of existed argument.
      * @return OpSpec&
      */
-    OpSpec& AddArgInput(const std::string& name, const std::string& input, bool overwrite = true)
-    {
+    OpSpec& AddArgInput(const std::string& name, const std::string& input, bool overwrite = true) {
         auto it = mOpArgInputIdxs.find(name);
         if (it == mOpArgInputIdxs.end()) {
             mOpArgInputIdxs.insert({name, mOpArgInputs.size()});
@@ -131,8 +126,7 @@ public:
     template <typename T>
     AccDataOpSpec& AddArg(const std::string& name, const T& value, bool overwrite = true);
 
-    OpSpec& AddArg(const std::string& name, std::shared_ptr<OpArg>& value, bool overwrite = true)
-    {
+    OpSpec& AddArg(const std::string& name, std::shared_ptr<OpArg>& value, bool overwrite = true) {
         auto it = mOpArgIdxs.find(name);
         if (it == mOpArgIdxs.end()) {
             mOpArgIdxs.insert({name, mOpArgs.size()});
@@ -144,63 +138,38 @@ public:
     }
 
 public:
-    uint64_t NumInput() const
-    {
-        return mOpInputs.size();
-    }
+    uint64_t NumInput() const { return mOpInputs.size(); }
 
-    uint64_t NumOutput() const
-    {
-        return mOpOutputs.size();
-    }
+    uint64_t NumOutput() const { return mOpOutputs.size(); }
 
-    uint64_t NumArgInput() const
-    {
-        return mOpArgInputs.size();
-    }
+    uint64_t NumArgInput() const { return mOpArgInputs.size(); }
 
-    uint64_t NumArg() const
-    {
-        return mOpArgs.size();
-    }
+    uint64_t NumArg() const { return mOpArgs.size(); }
 
     /**
      * @brief Has argument input or not.
      *
      * @param [in] name     Argument name.
      */
-    bool HasArgInput(const std::string& name) const
-    {
-        return mOpArgInputIdxs.count(name) != 0;
-    }
+    bool HasArgInput(const std::string& name) const { return mOpArgInputIdxs.count(name) != 0; }
 
     /**
      * @brief Has argument
      *
      * @param [in] name     Argument name.
      */
-    bool HasArg(const std::string& name) const
-    {
-        return mOpArgIdxs.count(name) != 0;
-    }
+    bool HasArg(const std::string& name) const { return mOpArgIdxs.count(name) != 0; }
 
     /**
      * @brief Has argument or argument input.
      *
      * @param [in] name     Argument name.
      */
-    bool HasArgOrArgInput(const std::string& name) const
-    {
-        return HasArg(name) || HasArgInput(name);
-    }
+    bool HasArgOrArgInput(const std::string& name) const { return HasArg(name) || HasArgInput(name); }
 
-    std::string Name() const
-    {
-        return mOpName;
-    }
+    std::string Name() const { return mOpName; }
 
-    AccDataErrorCode GetInput(uint64_t idx, InOutDesc &input) const
-    {
+    AccDataErrorCode GetInput(uint64_t idx, InOutDesc& input) const {
         if (idx >= NumInput()) {
             ACCDATA_ERROR("Out of range.");
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -209,8 +178,7 @@ public:
         return AccDataErrorCode::H_OK;
     }
 
-    AccDataErrorCode GetOutput(uint64_t idx, InOutDesc &output) const
-    {
+    AccDataErrorCode GetOutput(uint64_t idx, InOutDesc& output) const {
         if (idx >= NumOutput()) {
             ACCDATA_ERROR("Out of range.");
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -222,8 +190,7 @@ public:
     /**
      * @brief Get input name.
      */
-    AccDataErrorCode GetArgInput(uint64_t idx, std::string &argInput) const
-    {
+    AccDataErrorCode GetArgInput(uint64_t idx, std::string& argInput) const {
         if (idx >= NumArgInput()) {
             ACCDATA_ERROR("Out of range.");
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -232,8 +199,7 @@ public:
         return AccDataErrorCode::H_OK;
     }
 
-    auto& GetOpArg(uint64_t idx, AccDataErrorCode &errCode)
-    {
+    auto& GetOpArg(uint64_t idx, AccDataErrorCode& errCode) {
         errCode = AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
         if (idx < NumArg()) {
             errCode = AccDataErrorCode::H_OK;
@@ -248,8 +214,7 @@ public:
      * @param [in] name     Argument name.
      * @return std::string  Input name.
      */
-    AccDataErrorCode GetArgInput(const std::string& name, std::string &argInput) const
-    {
+    AccDataErrorCode GetArgInput(const std::string& name, std::string& argInput) const {
         if (!HasArgInput(name)) {
             ACCDATA_ERROR("There's no argument named '" << name << "'.");
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -265,8 +230,7 @@ public:
      * @param [in]  name    Argument name.
      * @param [out] input   Input name.
      */
-    bool TryGetArgInput(const std::string& name, std::string& input) const
-    {
+    bool TryGetArgInput(const std::string& name, std::string& input) const {
         if (!HasArgInput(name)) {
             return false;
         }
@@ -275,15 +239,9 @@ public:
         return true;
     }
 
-    const auto& GetArgInputIdxs() const
-    {
-        return mOpArgInputIdxs;
-    }
+    const auto& GetArgInputIdxs() const { return mOpArgInputIdxs; }
 
-    const auto& GetArgIdxs() const
-    {
-        return mOpArgIdxs;
-    }
+    const auto& GetArgIdxs() const { return mOpArgIdxs; }
 
     /**
      * @brief Get the argument value.
@@ -292,8 +250,7 @@ public:
      * @return T            Argument value.
      */
     template <typename T>
-    AccDataErrorCode GetArg(const std::string& name, T &value) const
-    {
+    AccDataErrorCode GetArg(const std::string& name, T& value) const {
         if (!HasArg(name)) {
             ACCDATA_ERROR("There's no argument named '" << name << "'.");
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -311,8 +268,7 @@ public:
      * @return T            Argument value.
      */
     template <typename T>
-    AccDataErrorCode GetArg(const std::string& name, Workspace& ws, T &value) const
-    {
+    AccDataErrorCode GetArg(const std::string& name, Workspace& ws, T& value) const {
         if (!HasArgInput(name)) {
             return GetArg<T>(name, value);
         }
@@ -330,8 +286,7 @@ public:
      * @param [out] value   Argument value.
      */
     template <typename T>
-    bool TryGetArg(const std::string& name, T& value) const
-    {
+    bool TryGetArg(const std::string& name, T& value) const {
         if (!HasArg(name)) {
             return false;
         }
@@ -348,18 +303,17 @@ public:
     }
 
 private:
-    AccDataOpSpec& AddArgInner(const std::string& name, const bool& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<bool>& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const int64_t& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<int64_t>& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const float& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<float>& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const std::string& value, bool overwrite);
-    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<std::string>& value, bool overwrite);
+    AccDataOpSpec& AddArgInner(const std::string& name, const bool& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<bool>& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const int64_t& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<int64_t>& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const float& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<float>& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const std::string& value, bool overwrite) override;
+    AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<std::string>& value, bool overwrite) override;
 
     template <typename T>
-    AccDataErrorCode GetVectorArg(const std::string& name, Workspace& ws, T &result) const
-    {
+    AccDataErrorCode GetVectorArg(const std::string& name, Workspace& ws, T& result) const {
         static_assert(IsVector<T>::value && IsValidArgType<T>());
         auto errCode = AccDataErrorCode::H_OK;
         auto& arg = ws.GetArgInput(name, errCode);
@@ -394,8 +348,7 @@ private:
     }
 
     template <typename T>
-    AccDataErrorCode GetOneArg(const std::string& name, Workspace& ws, T &result) const
-    {
+    AccDataErrorCode GetOneArg(const std::string& name, Workspace& ws, T& result) const {
         static_assert(!IsVector<T>::value && IsValidArgType<T>());
         auto errCode = AccDataErrorCode::H_OK;
         auto& arg = ws.GetArgInput(name, errCode);
@@ -439,10 +392,10 @@ private:
     /* Input and Output */
     std::vector<InOutDesc> mOpInputs{};
     std::vector<InOutDesc> mOpOutputs{};
-    std::shared_ptr<OpArg> opArg{ nullptr };
+    std::shared_ptr<OpArg> opArg{nullptr};
 };
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib
 
 #endif  // ACCDATA_SRC_CPP_OPERATOR_OP_SPEC_H_

@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-17 17:00:00
@@ -25,8 +20,7 @@
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode SimpleExecutor::Build(Graph &&graph)
-{
+AccDataErrorCode SimpleExecutor::Build(Graph &&graph) {
     if (mState != State::INIT) {
         ACCDATA_ERROR("Unexpected state.");
         return AccDataErrorCode::H_PIPELINE_STATE_ERROR;
@@ -49,8 +43,7 @@ AccDataErrorCode SimpleExecutor::Build(Graph &&graph)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode SimpleExecutor::Run()
-{
+AccDataErrorCode SimpleExecutor::Run() {
     if (mState != State::BUILT) {
         ACCDATA_ERROR("Unexpected state.");
         return AccDataErrorCode::H_PIPELINE_STATE_ERROR;
@@ -80,8 +73,7 @@ AccDataErrorCode SimpleExecutor::Run()
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode SimpleExecutor::Outputs(Workspace &ws)
-{
+AccDataErrorCode SimpleExecutor::Outputs(Workspace &ws) {
     if (mState != State::BUILT) {
         ACCDATA_ERROR("Unexpected state.");
         return AccDataErrorCode::H_PIPELINE_STATE_ERROR;
@@ -100,5 +92,5 @@ AccDataErrorCode SimpleExecutor::Outputs(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

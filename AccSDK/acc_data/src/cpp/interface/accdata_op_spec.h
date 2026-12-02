@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-3-18 9:00:00
@@ -23,6 +23,10 @@
 
 #ifndef ACCDATA_SRC_CPP_INTERFACE_OCKACCDATAOPSPEC_H_
 #define ACCDATA_SRC_CPP_INTERFACE_OCKACCDATAOPSPEC_H_
+
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace acclib {
 namespace accdata {
@@ -82,36 +86,29 @@ public:
      *
      * @param name 参数的名称，用于标识该参数。
      * @param value 参数的值，具体类型由模板参数 T 决定。
-     * @param overwrite 如果为 `true`，则在参数名重复时覆盖已有参数的值；如果为 `false`，则保持原有值不变，默认为 `true`。
+     * @param overwrite 如果为 `true`，则在参数名重复时覆盖已有参数的值；如果为 `false`，则保持原有值不变，默认为
+     * `true`。
      *
      * @return 返回当前操作对象的引用，以便进行链式调用。
      */
     template <typename T>
-    AccDataOpSpec& AddArg(const std::string& name, const T& value, bool overwrite = true)
-    {
+    AccDataOpSpec& AddArg(const std::string& name, const T& value, bool overwrite = true) {
         return AddArgInner(name, value, overwrite);
     }
 
 private:
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const bool& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const std::vector<bool>& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const int64_t& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const std::vector<int64_t>& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const float& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const std::vector<float>& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const std::string& value, bool overwrite) = 0;
-    virtual AccDataOpSpec& AddArgInner(const std::string& name,
-                                          const std::vector<std::string>& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const bool& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<bool>& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const int64_t& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<int64_t>& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const float& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<float>& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const std::string& value, bool overwrite) = 0;
+    virtual AccDataOpSpec& AddArgInner(const std::string& name, const std::vector<std::string>& value,
+                                       bool overwrite) = 0;
 };
 
-}
-}
+}  // namespace accdata
+}  // namespace acclib
 
 #endif  // ACCDATA_SRC_CPP_INTERFACE_OCKACCDATAOPSPEC_H_

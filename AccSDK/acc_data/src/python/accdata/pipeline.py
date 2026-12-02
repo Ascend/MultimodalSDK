@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 import logging
 
@@ -25,7 +19,7 @@ import accdata.backend as _backend
 from accdata.data_node import DataNode as _DataNode
 
 
-class Pipeline(object):
+class Pipeline:
     """
     Pipeline is used to represent the data processing flow in AccData, whose duty is to expose the underlying
     C++ implement that responses for build the data processing graph and run the pipeline.
@@ -37,14 +31,16 @@ class Pipeline(object):
         auto_fuse (bool, optional, default = True): whether automatic replace some operations in fixed order to
             corresponding fusion operation or not.
     """
+
     _current = None
 
-    def __init__(self,
-                 batch_size=1,
-                 queue_depth=2,
-                 num_threads=1,
-                 auto_fuse=True,
-                 ):
+    def __init__(
+        self,
+        batch_size=1,
+        queue_depth=2,
+        num_threads=1,
+        auto_fuse=True,
+    ):
         # parameter init
         self._batch_size = batch_size
         self._queue_depth = queue_depth
@@ -135,7 +131,8 @@ def _distinguish_args(func, **func_kwargs):
             func_args[arg_name] = arg_value
             if is_pipe_arg:
                 logging.info(
-                    f"Warning: the argument {arg_name} shadows an argument of pipeline init with the same name.")
+                    "Warning: the argument %s shadows an argument of pipeline init with the same name.", arg_name
+                )
         elif is_pipe_arg:
             pipe_args[arg_name] = arg_value
         else:
@@ -146,31 +143,33 @@ def _distinguish_args(func, **func_kwargs):
 
 def _classify_args(func, pipeline_def_kwargs, fn_call_kwargs):
     """Classify arguments and identify which args are used for pipeline construction (pipeline kwargs)
-    and which are used for pipeline definition function (function kwargs)"""
+    and which are used for pipeline definition function (function kwargs)
+    """
     pipe_args, func_kwargs = _distinguish_args(func, **fn_call_kwargs)
     updated_pipe_kwargs = {**pipeline_def_kwargs, **pipe_args}
     return updated_pipe_kwargs, func_kwargs
 
 
-def pipeline_def(
-        fn=None, **pipeline_kwargs
-):
+def pipeline_def(fn=None, **pipeline_kwargs):
     """
     Decorator that converts a data process definition into an AccData pipeline.
     """
+
     @wraps(fn)
     def create_pipeline(*args, **kwargs):
         pipe_args, fn_kwargs = _classify_args(fn, pipeline_kwargs, kwargs)
         pipe = Pipeline(**pipe_args)
         with pipe:
             pipe_outputs = fn(*args, **fn_kwargs)
-            if isinstance(pipe_outputs, tuple):
-                try:
-                    input_nodes, input_op_specs, pipe_outputs = pipe_outputs
-                    pipe.build(input_op_specs, pipe_outputs)
-                except Exception as e:
-                    raise RuntimeError("Pipeline outputs should be a tuple of tree elements:"
-                                       " (input_nodes, input_op_specs, pipe_outputs).") from e
+            try:
+                if not isinstance(pipe_outputs, tuple):
+                    raise TypeError("Expected tuple from pipeline definition.")
+                input_nodes, input_op_specs, pipe_outputs = pipe_outputs
+                pipe.build(input_op_specs, pipe_outputs)
+            except Exception as e:
+                raise RuntimeError(
+                    "Pipeline outputs should be a tuple of tree elements: (input_nodes, input_op_specs, pipe_outputs)."
+                ) from e
         return pipe, input_nodes
 
     return create_pipeline

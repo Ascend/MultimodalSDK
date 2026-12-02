@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: test tensor.
  * Author: ACC SDK
  * Create: 2025
@@ -21,15 +16,17 @@
  */
 
 #include <gtest/gtest.h>
+
+#include <climits>
 #include <cstdint>
 #include <iostream>
-#include <climits>
 #include <string>
-#include "acc/tensor/Tensor.h"
+
+#include "acc/core/framework/OperatorContext.h"
+#include "acc/core/framework/OperatorIndex.h"
 #include "acc/tensor/OpsBaseChecker.h"
 #include "acc/tensor/OpsCustomChecker.h"
-#include "acc/core/framework/OperatorIndex.h"
-#include "acc/core/framework/OperatorContext.h"
+#include "acc/tensor/Tensor.h"
 using namespace Acc;
 namespace {
 constexpr char* CPU = "cpu";
@@ -41,15 +38,12 @@ constexpr size_t SMALL_H = 5;
 constexpr size_t SMALL_W = 6;
 constexpr size_t LARGE_H = 8193;
 constexpr size_t LARGE_W = 8194;
-class OpsCheckerTest : public testing::Test {
-};
-TEST_F(OpsCheckerTest, Test_OpsBaseChecker_Constructor_Fail_With_Invalid_OpName)
-{
+class OpsCheckerTest : public testing::Test {};
+TEST_F(OpsCheckerTest, Test_OpsBaseChecker_Constructor_Fail_With_Invalid_OpName) {
     EXPECT_THROW(OpsBaseChecker checker{OperatorId::OTHER}, std::runtime_error);
 }
 
-TEST_F(OpsCheckerTest, Test_OpsBaseChecker_CheckEachTensorValid_Fail_With_Invalid_Input)
-{
+TEST_F(OpsCheckerTest, Test_OpsBaseChecker_CheckEachTensorValid_Fail_With_Invalid_Input) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {SHAPE_H, SHAPE_H, SHAPE_H, SHAPE_H};
@@ -110,8 +104,7 @@ TEST_F(OpsCheckerTest, Test_OpsBaseChecker_CheckEachTensorValid_Fail_With_Invali
     EXPECT_NE(checker.CheckAndImplicitMalloc(ctx9), 0);
 }
 
-TEST_F(OpsCheckerTest, Test_OpsBaseChecker_Success_With_Vaild_Input_Output)
-{
+TEST_F(OpsCheckerTest, Test_OpsBaseChecker_Success_With_Vaild_Input_Output) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {1, SHAPE_H, SHAPE_W, SHAPE_C};
@@ -129,8 +122,7 @@ TEST_F(OpsCheckerTest, Test_OpsBaseChecker_Success_With_Vaild_Input_Output)
     EXPECT_EQ(checker.CheckAndImplicitMalloc(ctx1), 0);
 }
 
-TEST_F(OpsCheckerTest, Test_ResizeChecker_CheckCustomRules_Fail_With_Invalid_Input)
-{
+TEST_F(OpsCheckerTest, Test_ResizeChecker_CheckCustomRules_Fail_With_Invalid_Input) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {1, SHAPE_H, SHAPE_W, SHAPE_C};
@@ -139,8 +131,7 @@ TEST_F(OpsCheckerTest, Test_ResizeChecker_CheckCustomRules_Fail_With_Invalid_Inp
     Tensor tensor1(arr, tensorShape1, DataType::UINT8, TensorFormat::NHWC, CPU);
     ResizeChecker checker = ResizeChecker(OperatorId::RESIZE);
     // interpolation type invalid
-    ResizeContext ctx{{std::cref(tensor)},           {std::ref(tensor1)}, 0, 0,
-                           static_cast<Interpolation>(1), DeviceMode::CPU};
+    ResizeContext ctx{{std::cref(tensor)}, {std::ref(tensor1)}, 0, 0, static_cast<Interpolation>(1), DeviceMode::CPU};
     EXPECT_NE(checker.CheckAndImplicitMalloc(ctx), 0);
 
     // reized shape invalid
@@ -149,15 +140,14 @@ TEST_F(OpsCheckerTest, Test_ResizeChecker_CheckCustomRules_Fail_With_Invalid_Inp
 
     // output tensor shape invalid
     ResizeContext ctx2{{std::cref(tensor)},    {std::ref(tensor1)}, SHAPE_H, SHAPE_H,
-                            Interpolation::BICUBIC, DeviceMode::CPU};
+                       Interpolation::BICUBIC, DeviceMode::CPU};
     EXPECT_NE(checker.CheckAndImplicitMalloc(ctx2), 0);
     ResizeContext ctx3{{std::cref(tensor)},    {std::ref(tensor1)}, SHAPE_W, SHAPE_W,
-                            Interpolation::BICUBIC, DeviceMode::CPU};
+                       Interpolation::BICUBIC, DeviceMode::CPU};
     EXPECT_NE(checker.CheckAndImplicitMalloc(ctx3), 0);
 }
 
-TEST_F(OpsCheckerTest, Test_ResizeChecker_Success_With_Vaild_Input_Output)
-{
+TEST_F(OpsCheckerTest, Test_ResizeChecker_Success_With_Vaild_Input_Output) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {1, SHAPE_H, SHAPE_W, SHAPE_C};
@@ -166,12 +156,11 @@ TEST_F(OpsCheckerTest, Test_ResizeChecker_Success_With_Vaild_Input_Output)
     Tensor tensor1(arr, tensorShape1, DataType::UINT8, TensorFormat::NHWC, CPU);
     ResizeChecker checker = ResizeChecker(OperatorId::RESIZE);
     ResizeContext ctx{{std::cref(tensor)},    {std::ref(tensor1)}, SHAPE_H, SHAPE_W,
-                           Interpolation::BICUBIC, DeviceMode::CPU};
+                      Interpolation::BICUBIC, DeviceMode::CPU};
     EXPECT_EQ(checker.CheckAndImplicitMalloc(ctx), 0);
 }
 
-TEST_F(OpsCheckerTest, Test_CropChecker_CheckCustomRules_Fail_With_Invalid_Input)
-{
+TEST_F(OpsCheckerTest, Test_CropChecker_CheckCustomRules_Fail_With_Invalid_Input) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {1, SHAPE_H, SHAPE_W, SHAPE_C};
@@ -193,8 +182,7 @@ TEST_F(OpsCheckerTest, Test_CropChecker_CheckCustomRules_Fail_With_Invalid_Input
     EXPECT_NE(checker.CheckAndImplicitMalloc(ctx4), 0);
 }
 
-TEST_F(OpsCheckerTest, Test_CropChecker_Success_With_Vaild_Input_Output)
-{
+TEST_F(OpsCheckerTest, Test_CropChecker_Success_With_Vaild_Input_Output) {
     std::int8_t* data = new std::int8_t[TOTAL_BYTES];
     std::shared_ptr<std::int8_t> arr(data, std::default_delete<std::int8_t[]>());
     std::vector<size_t> tensorShape = {1, SHAPE_H, SHAPE_W, SHAPE_C};
@@ -205,10 +193,9 @@ TEST_F(OpsCheckerTest, Test_CropChecker_Success_With_Vaild_Input_Output)
     CropContext ctx{{std::cref(tensor)}, {std::ref(tensor1)}, 0, 0, SHAPE_H, SHAPE_H, DeviceMode::CPU};
     EXPECT_EQ(checker.CheckAndImplicitMalloc(ctx), 0);
 }
-} // namespace
+}  // namespace
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
     testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
     return ret;

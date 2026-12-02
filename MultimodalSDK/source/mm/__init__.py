@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
-from .acc import (
+from .acc import (  # noqa: F401 - the public API includes the acceleration exports.
     Tensor,
     TensorFormat,
     DataType,
@@ -27,6 +21,7 @@ from .acc import (
     normalize,
     load_audio,
 )
+from .acc import __all__ as _acc_exports
 from .comm import LogLevel, register_log_conf
 from .core import BaseFrameSelector, KFrameSelector, KRangFrameSelector
 from . import adapter
@@ -39,11 +34,9 @@ __all__ = [
     'ImageFormat',
     'LogLevel',
     'register_log_conf',
-    'DeviceMode',
-    'Interpolation',
-    'video_decode',
-    'normalize',
-    'load_audio',
+]
+__all__ += [name for name in _acc_exports if name not in __all__]
+__all__ += [
     'BaseFrameSelector',
     'KFrameSelector',
     'KRangFrameSelector',

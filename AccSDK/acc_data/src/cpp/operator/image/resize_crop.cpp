@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-17 16:00:00
@@ -22,15 +17,14 @@
  */
 #include "resize_crop.h"
 
+#include "common/tracer.h"
 #include "operator/op_factory.h"
 #include "resize_torch_kernel.h"
-#include "common/tracer.h"
 
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode ResizeCrop::Run(Workspace &ws)
-{
+AccDataErrorCode ResizeCrop::Run(Workspace &ws) {
     TRACE_BEGIN(resize_crop)
     auto errCode = AccDataErrorCode::H_OK;
     ACCDATA_DEBUG("ResizeCrop run.");
@@ -71,8 +65,7 @@ AccDataErrorCode ResizeCrop::Run(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ResizeCrop::Setup(Workspace &ws)
-{
+AccDataErrorCode ResizeCrop::Setup(Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &spec = GetSpec();
     if (ws.NumOutput() != spec.NumOutput()) {
@@ -82,7 +75,7 @@ AccDataErrorCode ResizeCrop::Setup(Workspace &ws)
 
     auto &input = ws.GetInput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Input out of range during fused operation execution.", errCode);
+                                   "Input out of range during fused operation execution.", errCode);
     if (input.NumTensors() < 1) {
         ACCDATA_ERROR("The number of input is empty.");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -107,18 +100,17 @@ AccDataErrorCode ResizeCrop::Setup(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ResizeCrop::TorchResizeCrop(Workspace &ws)
-{
+AccDataErrorCode ResizeCrop::TorchResizeCrop(Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &input = ws.GetInput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Out of range.", errCode);
 
     int numTensors = input.NumTensors();
-    auto outTensorShape = input[0].Shape(); // NCHW
+    auto outTensorShape = input[0].Shape();  // NCHW
     constexpr int torchTensorHeightDim = 2;
     constexpr int torchTensorWidthDim = 3;
-    outTensorShape[torchTensorHeightDim] = mCropArgs.Height(); // output height
-    outTensorShape[torchTensorWidthDim] = mCropArgs.Width();   // output width
+    outTensorShape[torchTensorHeightDim] = mCropArgs.Height();  // output height
+    outTensorShape[torchTensorWidthDim] = mCropArgs.Width();    // output width
     TensorListShape shape(numTensors, outTensorShape);
     auto &output = ws.GetOutput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Out of range.", errCode);
@@ -138,8 +130,7 @@ AccDataErrorCode ResizeCrop::TorchResizeCrop(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ResizeCrop::TorchFloatImpl(Tensor &result, const Tensor &input, Workspace &ws)
-{
+AccDataErrorCode ResizeCrop::TorchFloatImpl(Tensor &result, const Tensor &input, Workspace &ws) {
     auto shape = input.Shape();
 
     int targetH = mCropArgs.Height();
@@ -160,5 +151,5 @@ AccDataErrorCode ResizeCrop::TorchFloatImpl(Tensor &result, const Tensor &input,
 
 ACCDATA_REGISTER_OPERATOR(ResizeCrop, ResizeCrop);
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

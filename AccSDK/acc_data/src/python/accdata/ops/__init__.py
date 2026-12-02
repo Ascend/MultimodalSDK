@@ -1,22 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
-from typing import List, Union
 
 import accdata.backend as _b
 from accdata.data_node import DataNode as _DataNode
@@ -50,7 +43,7 @@ class Operator:
 
         if isinstance(value, (list, tuple)):
             if not all(isinstance(v, type(value[0])) for v in value):
-                raise TypeError(f"Type of elements should be the same.")
+                raise TypeError("Type of elements should be the same.")
 
             if not isinstance(value[0], types):
                 raise TypeError(f"Expected '{key}' argument of type '{types}', received {type(value[0])}")
@@ -106,23 +99,19 @@ RGB_CHANNELS = 3
 def external_source(name: str):
     if not isinstance(name, str):
         raise TypeError(f"Expected inputs of type 'str'. Received input of type '{type(name)}'.")
-    return Operator(NODE_EXTERNAL_SOURCE)\
-                    .add_output(name)
+    return Operator(NODE_EXTERNAL_SOURCE).add_output(name)
 
 
 def to_tensor(input_tensor, layout=TensorLayout.NCHW):
-    return Operator(NODE_TO_TENSOR)\
-                    .add_input(input_tensor)\
-                    .add_arg(ARG_LAYOUT, layout, (TensorLayout), cast=int)\
-                    .add_output(NODE_TO_TENSOR)
+    return (
+        Operator(NODE_TO_TENSOR)
+        .add_input(input_tensor)
+        .add_arg(ARG_LAYOUT, layout, (TensorLayout), cast=int)
+        .add_output(NODE_TO_TENSOR)
+    )
 
 
-def resize_crop(
-        input_tensor,
-        resize,
-        crop=None,
-        interpolation_mode="bilinear",
-        round_mode="truncate"):
+def resize_crop(input_tensor, resize, crop=None, interpolation_mode="bilinear", round_mode="truncate"):
     """
     resize crop operation
     :param input_tensor:  input data,layout should be nchw while dtype is fp32,nhwc is unsupported for fusion operator
@@ -135,8 +124,12 @@ def resize_crop(
     :param interpolation_mode: interpolation mode
     :return:
     """
-    if resize is None or not isinstance(resize, (list, tuple)) or len(resize) != 2 or \
-        not all(isinstance(x, int) for x in resize):
+    if (
+        resize is None
+        or not isinstance(resize, (list, tuple))
+        or len(resize) != 2
+        or not all(isinstance(x, int) for x in resize)
+    ):
         raise ValueError("Invalid resize input!")
     if crop:
         # crop is supposed to be list or tuple with all int elements and length 2
@@ -148,17 +141,22 @@ def resize_crop(
         if crop[1] > resize[1]:
             raise ValueError("crop width size cannot greater than resize width size!")
 
-    return Operator(NODE_RESIZE_CROP)\
-                    .add_input(input_tensor)\
-                    .add_arg(ARG_RESIZE, resize, (int), cast=int, count=2)\
-                    .add_arg(ARG_CROP, crop if crop else resize, (int),
-                             cast=int, count=2)\
-                    .add_arg(ARG_INTERPOLATION_MODE, interpolation_mode, (str),
-                             choice=(INTERPOLATION_MODE_BILINEAR, INTERPOLATION_MODE_BICUBIC))\
-                    .add_arg(ARG_CROP_POS_X, 0.5, float)\
-                    .add_arg(ARG_CROP_POS_Y, 0.5, float)\
-                    .add_arg(ARG_ROUND_MODE, round_mode, (str), choice=(ROUND_MODE_ROUND, ROUND_MODE_TRUNCATE))\
-                    .add_output(NODE_RESIZE_CROP)
+    return (
+        Operator(NODE_RESIZE_CROP)
+        .add_input(input_tensor)
+        .add_arg(ARG_RESIZE, resize, (int), cast=int, count=2)
+        .add_arg(ARG_CROP, crop if crop else resize, (int), cast=int, count=2)
+        .add_arg(
+            ARG_INTERPOLATION_MODE,
+            interpolation_mode,
+            (str),
+            choice=(INTERPOLATION_MODE_BILINEAR, INTERPOLATION_MODE_BICUBIC),
+        )
+        .add_arg(ARG_CROP_POS_X, 0.5, float)
+        .add_arg(ARG_CROP_POS_Y, 0.5, float)
+        .add_arg(ARG_ROUND_MODE, round_mode, (str), choice=(ROUND_MODE_ROUND, ROUND_MODE_TRUNCATE))
+        .add_output(NODE_RESIZE_CROP)
+    )
 
 
 def normalize(input_tensor, mean, std, scale=None):
@@ -169,23 +167,35 @@ def normalize(input_tensor, mean, std, scale=None):
     :param stddev: Standard deviation value to scale the data.
     :param scale: The scaling factor applied to the output. Default is 1.0.
     """
-    return Operator(NODE_NORMALIZE)\
-                    .add_input(input_tensor)\
-                    .add_arg(ARG_MEAN, mean, (float), count=RGB_CHANNELS)\
-                    .add_arg(ARG_STDDEV, std, (float), count=RGB_CHANNELS)\
-                    .add_arg(ARG_SCALE, scale, (float))\
-                    .add_output(NODE_NORMALIZE)
+    return (
+        Operator(NODE_NORMALIZE)
+        .add_input(input_tensor)
+        .add_arg(ARG_MEAN, mean, (float), count=RGB_CHANNELS)
+        .add_arg(ARG_STDDEV, std, (float), count=RGB_CHANNELS)
+        .add_arg(ARG_SCALE, scale, (float))
+        .add_output(NODE_NORMALIZE)
+    )
 
 
 def to_tensor_resize_crop_norm(
-        input_tensor,
-        resize=None, interpolation_mode=INTERPOLATION_MODE_BILINEAR,  # resize params
-        crop_pos_w=0.5, crop_pos_h=0.5, crop=None, round_mode=None,  # crop params
-        mean=None, std=None, scale=None,  # norm params
-        layout=TensorLayout.NCHW  # to_tensor params
+    input_tensor,
+    resize=None,
+    interpolation_mode=INTERPOLATION_MODE_BILINEAR,  # resize params
+    crop_pos_w=0.5,
+    crop_pos_h=0.5,
+    crop=None,
+    round_mode=None,  # crop params
+    mean=None,
+    std=None,
+    scale=None,  # norm params
+    layout=TensorLayout.NCHW,  # to_tensor params
 ):
-    if resize is None or not isinstance(resize, (list, tuple)) or len(resize) != 2 or \
-        not all(isinstance(x, int) for x in resize):
+    if (
+        resize is None
+        or not isinstance(resize, (list, tuple))
+        or len(resize) != 2
+        or not all(isinstance(x, int) for x in resize)
+    ):
         raise ValueError("Invalid resize input!")
     if crop:
         # crop is supposed to be list or tuple with all int elements and length 2
@@ -197,30 +207,42 @@ def to_tensor_resize_crop_norm(
         if crop[1] > resize[1]:
             raise ValueError("crop width size cannot greater than resize width size!")
 
-    return Operator(NODE_TO_TENSOR_RESIZE_CROP_NORMALIZE)\
-                    .add_input(input_tensor)\
-                    .add_arg(ARG_RESIZE, resize, (int), cast=int, count=2)\
-                    .add_arg(ARG_INTERPOLATION_MODE, interpolation_mode, (str), choice=(INTERPOLATION_MODE_BILINEAR))\
-                    .add_arg(ARG_CROP_POS_X, crop_pos_w, (float))\
-                    .add_arg(ARG_CROP_POS_Y, crop_pos_h, (float))\
-                    .add_arg(ARG_CROP, crop if crop else resize, (int), cast=int, count=2)\
-                    .add_arg(ARG_ROUND_MODE, round_mode, (str), choice=(ROUND_MODE_ROUND, ROUND_MODE_TRUNCATE))\
-                    .add_arg(ARG_MEAN, mean, (float))\
-                    .add_arg(ARG_STDDEV, std, (float))\
-                    .add_arg(ARG_SCALE, scale, (float))\
-                    .add_arg(ARG_LAYOUT, layout, (TensorLayout), cast=int)\
-                    .add_output(NODE_NORMALIZE)
+    return (
+        Operator(NODE_TO_TENSOR_RESIZE_CROP_NORMALIZE)
+        .add_input(input_tensor)
+        .add_arg(ARG_RESIZE, resize, (int), cast=int, count=2)
+        .add_arg(ARG_INTERPOLATION_MODE, interpolation_mode, (str), choice=(INTERPOLATION_MODE_BILINEAR))
+        .add_arg(ARG_CROP_POS_X, crop_pos_w, (float))
+        .add_arg(ARG_CROP_POS_Y, crop_pos_h, (float))
+        .add_arg(ARG_CROP, crop if crop else resize, (int), cast=int, count=2)
+        .add_arg(ARG_ROUND_MODE, round_mode, (str), choice=(ROUND_MODE_ROUND, ROUND_MODE_TRUNCATE))
+        .add_arg(ARG_MEAN, mean, (float))
+        .add_arg(ARG_STDDEV, std, (float))
+        .add_arg(ARG_SCALE, scale, (float))
+        .add_arg(ARG_LAYOUT, layout, (TensorLayout), cast=int)
+        .add_output(NODE_NORMALIZE)
+    )
 
 
-def qwen_fusion_op(input_tensor, mean, std, min_pixels=56*56, max_pixels=28*28*1280, patch_size=14,
-        temporal_patch_size=2, merge_size=2):
-    return Operator("QwenFusionOp")\
-                    .add_input(input_tensor)\
-                    .add_arg(ARG_MEAN, mean, (float))\
-                    .add_arg(ARG_STDDEV, std, (float))\
-                    .add_arg("min_pixels", min_pixels, (int))\
-                    .add_arg("max_pixels", max_pixels, (int))\
-                    .add_arg("patch_size", patch_size, (int))\
-                    .add_arg("temporal_patch_size", temporal_patch_size, (int))\
-                    .add_arg("merge_size", merge_size, (int))\
-                    .add_output("qwen_output")
+def qwen_fusion_op(
+    input_tensor,
+    mean,
+    std,
+    min_pixels=56 * 56,
+    max_pixels=28 * 28 * 1280,
+    patch_size=14,
+    temporal_patch_size=2,
+    merge_size=2,
+):
+    return (
+        Operator("QwenFusionOp")
+        .add_input(input_tensor)
+        .add_arg(ARG_MEAN, mean, (float))
+        .add_arg(ARG_STDDEV, std, (float))
+        .add_arg("min_pixels", min_pixels, (int))
+        .add_arg("max_pixels", max_pixels, (int))
+        .add_arg("patch_size", patch_size, (int))
+        .add_arg("temporal_patch_size", temporal_patch_size, (int))
+        .add_arg("merge_size", merge_size, (int))
+        .add_output("qwen_output")
+    )

@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-11 17:00:00
@@ -26,9 +26,9 @@
 
 #include <unordered_map>
 
+#include "accdata_error_code.h"
 #include "common/check.h"
 #include "common/thread_pool.h"
-#include "accdata_error_code.h"
 #include "tensor/tensor_list.h"
 
 namespace acclib {
@@ -42,32 +42,18 @@ public:
     Workspace() = default;
     ~Workspace() = default;
 
-    void Clear()
-    {
+    void Clear() {
         mOpArgInputs.clear();
         mOpArgInputIdxs.clear();
         mOpInputs.clear();
         mOpOutputs.clear();
-        return;
     }
 
-    void SetThreadPool(std::shared_ptr<ThreadPool> pool)
-    {
-        mPool = pool;
-        return;
-    }
+    void SetThreadPool(std::shared_ptr<ThreadPool> pool) { mPool = pool; }
 
-    void AddInput(std::shared_ptr<TensorList> input)
-    {
-        mOpInputs.push_back(input);
-        return;
-    }
+    void AddInput(std::shared_ptr<TensorList> input) { mOpInputs.push_back(input); }
 
-    void AddOutput(std::shared_ptr<TensorList> output)
-    {
-        mOpOutputs.push_back(output);
-        return;
-    }
+    void AddOutput(std::shared_ptr<TensorList> output) { mOpOutputs.push_back(output); }
 
     /**
      * @brief Add argument input.
@@ -75,35 +61,20 @@ public:
      * @param [in] name     Input name.
      * @param [in] input    Input tensor.
      */
-    void AddArgInput(const std::string& name, std::shared_ptr<TensorList> input)
-    {
+    void AddArgInput(const std::string& name, std::shared_ptr<TensorList> input) {
         mOpArgInputIdxs[name] = mOpArgInputs.size();
         mOpArgInputs.push_back(input);
-        return;
     }
 
-    uint64_t NumInput() const
-    {
-        return mOpInputs.size();
-    }
+    uint64_t NumInput() const { return mOpInputs.size(); }
 
-    uint64_t NumOutput() const
-    {
-        return mOpOutputs.size();
-    }
+    uint64_t NumOutput() const { return mOpOutputs.size(); }
 
-    uint64_t NumArgInput() const
-    {
-        return mOpArgInputs.size();
-    }
+    uint64_t NumArgInput() const { return mOpArgInputs.size(); }
 
-    ThreadPool& GetThreadPool() const
-    {
-        return *mPool;
-    }
+    ThreadPool& GetThreadPool() const { return *mPool; }
 
-    inline AccDataErrorCode GetNumThreads(int &threadNum) const
-    {
+    inline AccDataErrorCode GetNumThreads(int& threadNum) const {
         if (mPool == nullptr) {
             ACCDATA_ERROR("The mPool is nullptr");
             return AccDataErrorCode::H_PIPELINE_ERROR;
@@ -115,8 +86,7 @@ public:
     /**
      * @brief Get input tensors.
      */
-    const TensorList& GetInput(uint64_t idx, AccDataErrorCode &errCode) const
-    {
+    const TensorList& GetInput(uint64_t idx, AccDataErrorCode& errCode) const {
         errCode = AccDataErrorCode::H_PIPELINE_ERROR;
         if (idx < NumInput()) {
             errCode = AccDataErrorCode::H_OK;
@@ -128,8 +98,7 @@ public:
     /**
      * @brief Get output tensors.
      */
-    TensorList& GetOutput(uint64_t idx, AccDataErrorCode &errCode) const
-    {
+    TensorList& GetOutput(uint64_t idx, AccDataErrorCode& errCode) const {
         errCode = AccDataErrorCode::H_PIPELINE_ERROR;
         if (idx < NumOutput()) {
             errCode = AccDataErrorCode::H_OK;
@@ -141,8 +110,7 @@ public:
     /**
      * @brief Get output tensors.
      */
-    AccDataErrorCode GetOutputPtr(uint64_t idx, std::shared_ptr<TensorList> &outputPtr) const
-    {
+    AccDataErrorCode GetOutputPtr(uint64_t idx, std::shared_ptr<TensorList>& outputPtr) const {
         if (idx >= NumOutput()) {
             ACCDATA_ERROR("Out of range.");
             return AccDataErrorCode::H_PIPELINE_ERROR;
@@ -156,8 +124,7 @@ public:
      *
      * @param [in] name     Intput name.
      */
-    const TensorList& GetArgInput(const std::string& name, AccDataErrorCode &errCode) const
-    {
+    const TensorList& GetArgInput(const std::string& name, AccDataErrorCode& errCode) const {
         errCode = AccDataErrorCode::H_PIPELINE_ERROR;
         auto it = mOpArgInputIdxs.find(name);
         if (it != mOpArgInputIdxs.end()) {
@@ -175,10 +142,10 @@ private:
     /* Input and Output */
     std::vector<std::shared_ptr<TensorList>> mOpInputs{};
     std::vector<std::shared_ptr<TensorList>> mOpOutputs{};
-    std::shared_ptr<TensorList> tensorList{ nullptr };
+    std::shared_ptr<TensorList> tensorList{nullptr};
 };
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib
 
 #endif  // ACCDATA_SRC_CPP_PIPELINE_WORKSPACE_WORKSPACE_H_

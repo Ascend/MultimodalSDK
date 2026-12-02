@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
-from typing import List, Union
+from typing import List
 
 import torch
 import accdata.backend as _b
@@ -37,14 +31,16 @@ def to_torch_tensor(t: _b.Tensor) -> torch.tensor:
 
     view = memoryview(t)
     if view.format not in ["=f", "=b"]:
-        raise TypeError(
-            "Only torch.float32 or torch.uint8 can transform to Accdata Tensor.")
+        raise TypeError("Only torch.float32 or torch.uint8 can transform to Accdata Tensor.")
 
+    try:
+        strides = tuple(view.strides)
+    except TypeError as exc:
+        raise TypeError("Accdata Tensor buffer has no strides.") from exc
     return torch.as_strided(
-        input=torch.frombuffer(
-            t, dtype=torch.float if view.format == "=f" else torch.uint8),
+        input=torch.frombuffer(t, dtype=torch.float if view.format == "=f" else torch.uint8),
         size=view.shape,
-        stride=[s // view.strides[-1] for s in view.strides]
+        stride=[s // strides[-1] for s in strides],
     )
 
 
@@ -81,8 +77,7 @@ def to_accdata_tensorlist(tl: List[torch.tensor], layout=None) -> _b.TensorList:
     result = _b.new_tensorlist(len(tl))
     for idx, torch_tensor in enumerate(tl):
         # sort according to strides info to get origin data shape
-        sorted_tuples = sorted(
-            zip(torch_tensor.stride(), torch_tensor.shape), reverse=True)
+        sorted_tuples = sorted(zip(torch_tensor.stride(), torch_tensor.shape), reverse=True)
         _, shape = zip(*sorted_tuples)
         # set layout for 4-D Tensor in the RGB image processing scene
         if layout is None and len(shape) == 4:

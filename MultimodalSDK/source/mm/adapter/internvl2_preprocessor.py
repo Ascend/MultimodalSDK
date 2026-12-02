@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 import torch
-from typing import Union, List, Dict, Tuple, Optional
+from typing import Union
 import PIL.Image as PILImage
 
 from ..acc.wrapper import Image, DeviceMode, Interpolation, TensorFormat
@@ -28,8 +22,8 @@ MIN_IMAGE_SIZE = 10
 
 
 def _get_target_ratios(
-        min_num: int,
-        max_num: int,
+    min_num: int,
+    max_num: int,
 ) -> list[tuple[int, int]]:
     target_ratios = []
     for i in range(1, max_num + 1):
@@ -42,12 +36,12 @@ def _get_target_ratios(
 
 
 def _find_closest_aspect_ratio(
-        aspect_ratio: float,
-        target_ratios: list[tuple[int, int]],
-        *,
-        width: int,
-        height: int,
-        image_size: int,
+    aspect_ratio: float,
+    target_ratios: list[tuple[int, int]],
+    *,
+    width: int,
+    height: int,
+    image_size: int,
 ) -> tuple[int, int]:
     best_ratio_diff = float('inf')
     best_ratio = (1, 1)
@@ -65,12 +59,12 @@ def _find_closest_aspect_ratio(
 
 
 def _calculate_target_dimensions(
-        *,
-        orig_width: int,
-        orig_height: int,
-        target_ratios: list[tuple[int, int]],
-        image_size: int,
-        use_thumbnail: bool,
+    *,
+    orig_width: int,
+    orig_height: int,
+    target_ratios: list[tuple[int, int]],
+    image_size: int,
+    use_thumbnail: bool,
 ) -> tuple[int, int, int]:
     aspect_ratio = orig_width / orig_height
     # find the closest aspect ratio to the target
@@ -94,14 +88,13 @@ def _calculate_target_dimensions(
 
 
 class InternVL2PreProcessor:
-
     @staticmethod
     def preprocess_image(
-            image: Union[PILImage.Image, Image],
-            input_size: int,
-            min_num: int,
-            max_num: int,
-            use_thumbnail: bool,
+        image: Union[PILImage.Image, Image],
+        input_size: int,
+        min_num: int,
+        max_num: int,
+        use_thumbnail: bool,
     ) -> torch.Tensor:
         """
         InternVL2 preprocess function
@@ -117,7 +110,7 @@ class InternVL2PreProcessor:
             Tensor: after preprocess
         """
         if not isinstance(image, (PILImage.Image, Image)):
-            raise TypeError(f"image must be PIL.Image.Image or multi modal Image.")
+            raise TypeError("image must be PIL.Image.Image or multi modal Image.")
 
         if min_num <= 0 or min_num > 4 or min_num > max_num:
             raise ValueError("The input param 'min_num' must be in range [1, 4] and less than max_num, please check.")
@@ -130,13 +123,16 @@ class InternVL2PreProcessor:
 
         orig_width = image.width
         orig_height = image.height
-        if (orig_width > MAX_IMAGE_SIZE or orig_height > MAX_IMAGE_SIZE or
-                orig_width < MIN_IMAGE_SIZE or orig_height < MIN_IMAGE_SIZE):
+        if (
+            orig_width > MAX_IMAGE_SIZE
+            or orig_height > MAX_IMAGE_SIZE
+            or orig_width < MIN_IMAGE_SIZE
+            or orig_height < MIN_IMAGE_SIZE
+        ):
             raise ValueError("The input image size must in range [10, 8192].")
 
         if input_size < 10 or input_size > 8192:
             raise ValueError("The input param 'input_size' must be in range [10, 8192], please check.")
-
 
         target_ratios = _get_target_ratios(min_num, max_num)
 
@@ -148,9 +144,7 @@ class InternVL2PreProcessor:
             use_thumbnail=False,
         )
 
-        resized_img = image.resize(
-            (target_width, target_height), Interpolation.BICUBIC, DeviceMode.CPU
-        )
+        resized_img = image.resize((target_width, target_height), Interpolation.BICUBIC, DeviceMode.CPU)
         processed_tensors = []
         for i in range(blocks):
             left = (i % (target_width // input_size)) * input_size
@@ -166,9 +160,7 @@ class InternVL2PreProcessor:
             processed_tensors.append(tensor)
 
         if use_thumbnail and len(processed_tensors) != 1:
-            thumbnail_img = image.resize(
-                (input_size, input_size), Interpolation.BICUBIC, DeviceMode.CPU
-            )
+            thumbnail_img = image.resize((input_size, input_size), Interpolation.BICUBIC, DeviceMode.CPU)
             thumbnail_tensor = thumbnail_img.to_tensor(TensorFormat.NCHW)
             thumbnail_tensor = thumbnail_tensor.normalize(IMAGENET_MEAN, IMAGENET_STD)
             processed_tensors.append(thumbnail_tensor)
