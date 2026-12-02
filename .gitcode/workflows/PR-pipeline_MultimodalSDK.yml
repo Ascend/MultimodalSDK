@@ -29,6 +29,9 @@ stages:
     select: selected_by_default
     jobs:
       Detect_file_changes:
+        permissions:
+          pr: read
+          repository: read
         name: Detect_file_changes
         runs-on: [ self-hosted, x86, cpu=2 ]
         container:
