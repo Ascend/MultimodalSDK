@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2026 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """报告层：生成 JSON 与 Markdown 两种格式的分析报告。"""
 
 import json
@@ -22,6 +16,8 @@ import os
 from datetime import datetime, timezone
 from typing import Tuple
 
+# Running this example as a script resolves common.py from this directory.
+# pylint: disable-next=no-name-in-module
 from common import format_ts
 from sop_comparator import ComplianceResult, LEVEL_ERROR, LEVEL_INFO, LEVEL_WARNING
 from sop_loader import Sop

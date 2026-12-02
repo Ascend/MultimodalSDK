@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Processing of the Image Function.
  * Author: ACC SDK
  * Create: 2025
@@ -21,14 +16,15 @@
  */
 
 #include "acc/image/ImageOps.h"
+
 #include <iostream>
+
 #include "acc/tensor/TensorOps.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/LogImpl.h"
 namespace Acc {
 namespace {
-std::string ImageFormatToString(ImageFormat fmt)
-{
+std::string ImageFormatToString(ImageFormat fmt) {
     switch (fmt) {
         case ImageFormat::UNDEFINED:
             return "UNDEFINED";
@@ -44,11 +40,10 @@ std::string ImageFormatToString(ImageFormat fmt)
             return "UNKNOWN(" + std::to_string(static_cast<int>(fmt)) + ")";
     }
 }
-} // namespace
+}  // namespace
 
 ErrorCode ImageResize(const Image& src, Image& dst, size_t resizeW, size_t resizeH, Interpolation interpolation,
-                      DeviceMode deviceMode)
-{
+                      DeviceMode deviceMode) {
     if (src.Format() != ImageFormat::RGB && src.Format() != ImageFormat::BGR) {
         LogError << "Current format is " << ImageFormatToString(src.Format()) << ", but should be RGB or BGR."
                  << GetErrorInfo(ERR_INVALID_PARAM);
@@ -64,8 +59,7 @@ ErrorCode ImageResize(const Image& src, Image& dst, size_t resizeW, size_t resiz
 }
 
 ErrorCode ImageCrop(const Image& src, Image& dst, uint32_t top, uint32_t left, uint32_t height, uint32_t width,
-                    DeviceMode deviceMode)
-{
+                    DeviceMode deviceMode) {
     if (src.Format() != ImageFormat::RGB && src.Format() != ImageFormat::BGR) {
         LogError << "Current format is " << ImageFormatToString(src.Format()) << ", but should be RGB or BGR."
                  << GetErrorInfo(ERR_INVALID_PARAM);
@@ -79,4 +73,4 @@ ErrorCode ImageCrop(const Image& src, Image& dst, uint32_t top, uint32_t left, u
     }
     return ret;
 }
-} // namespace Acc
+}  // namespace Acc

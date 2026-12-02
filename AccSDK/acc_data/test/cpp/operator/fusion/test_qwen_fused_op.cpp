@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-3-28 10:00:00
@@ -21,10 +16,10 @@
  * @LastEditTime: 2025-3-28 10:00:00
  */
 
-#include <utility>
-#include <random>
-
 #include <gtest/gtest.h>
+
+#include <random>
+#include <utility>
 
 #include "operator/fusion/qwen_fusion_ops.h"
 
@@ -33,27 +28,25 @@ using namespace acclib::accdata;
 
 class BaseTestQwenFusedOp {
 protected:
-    template<typename T>
-    void GenerateTensorDatas(size_t size, std::vector<T> &datas)
-    {
+    template <typename T>
+    void GenerateTensorData(size_t size, std::vector<T>& inputBuffer) {
         std::random_device rd;
         std::mt19937 gen(rd());
         std::uniform_int_distribution<> dis(0, 255);
 
         for (int i = 0; i < size; ++i) {
-            datas[i] = dis(gen);
+            inputBuffer[i] = dis(gen);
         }
     }
 
-    void PrepareWorkSpace()
-    {
+    void PrepareWorkSpace() {
         size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-        std::vector<uint8_t> datas(tensorSize);
-        GenerateTensorDatas<uint8_t>(tensorSize, datas);
+        std::vector<uint8_t> inputBuffer(tensorSize);
+        GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
         auto mInputTensor = std::make_shared<TensorList>(1);
         TensorShape tensorShape = {1, originImageSize.first, originImageSize.second, 3};
-        mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+        mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
         mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
         auto mOutputTensor = std::make_shared<TensorList>(1);
         auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -64,8 +57,7 @@ protected:
         workspace->AddOutput(mOutputTensor);
     }
 
-    void PrepareOpSpec(bool withOutput = true)
-    {
+    void PrepareOpSpec(bool withOutput = true) {
         opSpec = new OpSpec("testOpSpec");
         opSpec->AddArg<std::vector<float>>("mean", mean);
         opSpec->AddArg<std::vector<float>>("stddev", stddev);
@@ -93,18 +85,16 @@ protected:
 
 class TestQwenFusedOp : public ::testing::Test, public BaseTestQwenFusedOp {
 public:
-    void SetUp()
-    {
+    void SetUp() {
         PrepareWorkSpace();
 
         Logger::SetLogLevelStr("debug");  // capture debug info
-        buffer.str(std::string());  // clears the buffer.
+        buffer.str(std::string());        // clears the buffer.
         sbuf = std::cout.rdbuf();
         std::cout.rdbuf(buffer.rdbuf());
     }
 
-    void TearDown()
-    {
+    void TearDown() {
         workspace->Clear();
         Logger::SetLogLevelStr("info");
         std::cout.rdbuf(sbuf);
@@ -119,11 +109,10 @@ public:
     }
 
     std::stringstream buffer;
-    std::streambuf *sbuf;
+    std::streambuf* sbuf;
 };
 
-TEST_F(TestQwenFusedOp, TestRunWithWrongTensorList)
-{
+TEST_F(TestQwenFusedOp, TestRunWithWrongTensorList) {
     PrepareOpSpec();
     workspace->Clear();
     auto mInputTensor = std::make_shared<TensorList>();
@@ -135,8 +124,7 @@ TEST_F(TestQwenFusedOp, TestRunWithWrongTensorList)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithoutInputs)
-{
+TEST_F(TestQwenFusedOp, TestRunWithoutInputs) {
     PrepareOpSpec();
     workspace->Clear();
     auto mOutputTensor = std::make_shared<TensorList>(1);
@@ -146,18 +134,17 @@ TEST_F(TestQwenFusedOp, TestRunWithoutInputs)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_PIPELINE_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithoutOutputs)
-{
+TEST_F(TestQwenFusedOp, TestRunWithoutOutputs) {
     PrepareOpSpec(false);
     workspace->Clear();
 
     size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, originImageSize.first, originImageSize.second, 3};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
 
@@ -168,17 +155,16 @@ TEST_F(TestQwenFusedOp, TestRunWithoutOutputs)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_PIPELINE_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataType)
-{
+TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataType) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-    std::vector<float> datas(tensorSize);
-    GenerateTensorDatas<float>(tensorSize, datas);
+    std::vector<float> inputBuffer(tensorSize);
+    GenerateTensorData<float>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, originImageSize.first, originImageSize.second, 3};
-    mInputTensor->operator[](0).Copy<float>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<float>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -191,17 +177,16 @@ TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataType)
     EXPECT_NE(fusedOp.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataLayout)
-{
+TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataLayout) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, 3, originImageSize.first, originImageSize.second};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NCHW);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -214,17 +199,16 @@ TEST_F(TestQwenFusedOp, TestRunWithUnsupportedDataLayout)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_FUSIONOP_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidDataLayout)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidDataLayout) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, 3, originImageSize.first, originImageSize.second};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::LAST);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -237,17 +221,17 @@ TEST_F(TestQwenFusedOp, TestRunWithInvalidDataLayout)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidInputDataChannel) // Single channel is invalid
+TEST_F(TestQwenFusedOp, TestRunWithInvalidInputDataChannel)  // Single channel is invalid
 {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, 1, originImageSize.first, originImageSize.second};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NCHW);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -260,24 +244,21 @@ TEST_F(TestQwenFusedOp, TestRunWithInvalidInputDataChannel) // Single channel is
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidMean)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidMean) {
     PrepareOpSpec();
     opSpec->AddArg<std::vector<float>>("mean", {0.5f, 0.5f});
     QwenFusionOp fusedOp(*opSpec);
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidStd)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidStd) {
     PrepareOpSpec();
     opSpec->AddArg<std::vector<float>>("stddev", {0.5f, 0.5f});
     QwenFusionOp fusedOp(*opSpec);
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidMinPixels)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidMinPixels) {
     PrepareOpSpec();
     opSpec->AddArg<int64_t>("min_pixels", 9 * 9);
     QwenFusionOp fusedOp(*opSpec);
@@ -287,8 +268,7 @@ TEST_F(TestQwenFusedOp, TestRunWithInvalidMinPixels)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidMaxPixels)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidMaxPixels) {
     PrepareOpSpec();
     opSpec->AddArg<int64_t>("max_pixels", 9 * 9);
     QwenFusionOp fusedOp(*opSpec);
@@ -298,8 +278,7 @@ TEST_F(TestQwenFusedOp, TestRunWithInvalidMaxPixels)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithInvalidMinMaxPixels)
-{
+TEST_F(TestQwenFusedOp, TestRunWithInvalidMinMaxPixels) {
     PrepareOpSpec();
     opSpec->AddArg<int64_t>("min_pixels", 1920);
     opSpec->AddArg<int64_t>("max_pixels", 1080);
@@ -307,25 +286,23 @@ TEST_F(TestQwenFusedOp, TestRunWithInvalidMinMaxPixels)
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithTemporalPatchSize)
-{
+TEST_F(TestQwenFusedOp, TestRunWithTemporalPatchSize) {
     PrepareOpSpec();
     opSpec->AddArg<int64_t>("temporal_patch_size", 4);
     QwenFusionOp fusedOp(*opSpec);
     EXPECT_EQ(fusedOp.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithSmallInput)
-{
+TEST_F(TestQwenFusedOp, TestRunWithSmallInput) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * 9 * 9;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, 9, 9, 3};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -338,17 +315,16 @@ TEST_F(TestQwenFusedOp, TestRunWithSmallInput)
     EXPECT_NE(fusedOp.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestQwenFusedOp, TestRunWithBigInput)
-{
+TEST_F(TestQwenFusedOp, TestRunWithBigInput) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * 8193 * 8193;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, 8193, 8193, 3};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -361,17 +337,16 @@ TEST_F(TestQwenFusedOp, TestRunWithBigInput)
     EXPECT_NE(fusedOp.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestQwenFusedOp, TestRunSuccess)
-{
+TEST_F(TestQwenFusedOp, TestRunSuccess) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, originImageSize.first, originImageSize.second, 3};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -385,17 +360,16 @@ TEST_F(TestQwenFusedOp, TestRunSuccess)
     EXPECT_EQ((*mOutputTensor)[0].Layout(), TensorLayout::PLAIN);
 }
 
-TEST_F(TestQwenFusedOp, TestInvalidChannel)
-{
+TEST_F(TestQwenFusedOp, TestInvalidChannel) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 1 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {1, originImageSize.first, originImageSize.second, 1};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -408,17 +382,16 @@ TEST_F(TestQwenFusedOp, TestInvalidChannel)
     EXPECT_NE(fusedOp.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestQwenFusedOp, TestInvalidNumSamples)
-{
+TEST_F(TestQwenFusedOp, TestInvalidNumSamples) {
     PrepareOpSpec();
     workspace->Clear();
     size_t tensorSize = 3 * 3 * originImageSize.first * originImageSize.second;
-    std::vector<uint8_t> datas(tensorSize);
-    GenerateTensorDatas<uint8_t>(tensorSize, datas);
+    std::vector<uint8_t> inputBuffer(tensorSize);
+    GenerateTensorData<uint8_t>(tensorSize, inputBuffer);
 
     auto mInputTensor = std::make_shared<TensorList>(1);
     TensorShape tensorShape = {3, originImageSize.first, originImageSize.second, 3};
-    mInputTensor->operator[](0).Copy<uint8_t>(datas.data(), tensorShape);
+    mInputTensor->operator[](0).Copy<uint8_t>(inputBuffer.data(), tensorShape);
     mInputTensor->operator[](0).SetLayout(TensorLayout::NHWC);
     auto mOutputTensor = std::make_shared<TensorList>(1);
     auto mThreadPool = std::make_shared<ThreadPool>(8, true, "AccData");
@@ -431,4 +404,4 @@ TEST_F(TestQwenFusedOp, TestInvalidNumSamples)
     EXPECT_NE(fusedOp.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-}
+}  // namespace

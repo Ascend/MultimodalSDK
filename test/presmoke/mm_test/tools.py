@@ -1,3 +1,13 @@
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 import logging
 import numpy as np
 import torch
@@ -31,14 +41,12 @@ def compare_float_torch_tensors(tensor, expect_tensor, relative_tol=1e-4, absolu
     if torch.equal(tensor, expect_tensor):
         return True
 
-    compare_tensor = torch.isclose(tensor, expect_tensor, atol=absolute_tol, rtol=relative_tol)
-    if torch.all(compare_tensor):
+    differences = ~torch.isclose(tensor, expect_tensor, atol=absolute_tol, rtol=relative_tol)
+    incorrect_count = int(differences.sum())
+    if incorrect_count == 0:
         return True
 
-    correct_count = float(compare_tensor.sum())
-    ele_count = compare_tensor.numel()
-    err_ratio = (ele_count - correct_count) / ele_count
-    return err_ratio < error_tol
+    return incorrect_count / differences.numel() < error_tol
 
 
 def compare_float_np_arrays(arr1, arr2, relative_tol=1e-4, absolute_tol=1e-5, error_tol=1e-4):

@@ -1,30 +1,27 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
-* Description: test pipeline api.
-* Author: ACC SDK
-* Create: 2025
-* History: NA
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
+ * Description: test pipeline api.
+ * Author: ACC SDK
+ * Create: 2025
+ * History: NA
+ */
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
-#include <gtest/gtest.h>
+
 #include "acc/ErrorCode.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/core/framework/Pipeline.h"
+#include "acc/utils/LogImpl.h"
 
 using namespace Acc;
 using namespace acclib::accdata;
@@ -44,35 +41,22 @@ constexpr float DEFAULT_STD = 0.5f;
 
 class PipelineTest : public testing::Test {
 protected:
-    void SetUp() override
-    {
-        RegisterLogConf(LogLevel::WARN, nullptr);
-    }
+    void SetUp() override { RegisterLogConf(LogLevel::WARN, nullptr); }
 };
 
-TEST_F(PipelineTest, Test_Pipeline_Default_Constructor_Should_Success)
-{
-    EXPECT_NO_THROW({
-        Pipeline pipeline;
-    });
+TEST_F(PipelineTest, Test_Pipeline_Default_Constructor_Should_Success) {
+    EXPECT_NO_THROW({ Pipeline pipeline; });
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Constructor_With_Valid_NumThreads_And_EnableFusion_Should_Success)
-{
-    EXPECT_NO_THROW({
-        Pipeline pipeline(VALID_THREAD_NUM, true);
-    });
+TEST_F(PipelineTest, Test_Pipeline_Constructor_With_Valid_NumThreads_And_EnableFusion_Should_Success) {
+    EXPECT_NO_THROW({ Pipeline pipeline(VALID_THREAD_NUM, true); });
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Constructor_With_Invalid_NumThreads_Should_Fail)
-{
-    EXPECT_THROW({
-        Pipeline pipeline(INVALID_THREAD_NUM, false);
-    }, std::runtime_error);
+TEST_F(PipelineTest, Test_Pipeline_Constructor_With_Invalid_NumThreads_Should_Fail) {
+    EXPECT_THROW({ Pipeline pipeline(INVALID_THREAD_NUM, false); }, std::runtime_error);
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Build_With_Unsupported_OpSpecs_Should_Fail)
-{
+TEST_F(PipelineTest, Test_Pipeline_Build_With_Unsupported_OpSpecs_Should_Fail) {
     Pipeline pipeline(VALID_THREAD_NUM, true);
     auto invalidOp = AccDataOpSpec::Create("InvalidOpName");
     invalidOp->AddOutput("InvalidOpOutput", "cpu");
@@ -80,8 +64,7 @@ TEST_F(PipelineTest, Test_Pipeline_Build_With_Unsupported_OpSpecs_Should_Fail)
     EXPECT_EQ(ret, ERR_ACC_DATA_EXECUTE_FAILURE);
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Build_With_Invalid_Output_Should_Fail)
-{
+TEST_F(PipelineTest, Test_Pipeline_Build_With_Invalid_Output_Should_Fail) {
     Pipeline pipeline(VALID_THREAD_NUM, true);
     auto externalInput = AccDataOpSpec::Create("ExternalSource");
     externalInput->AddOutput("ExternalSourceOutput", "cpu");
@@ -89,8 +72,7 @@ TEST_F(PipelineTest, Test_Pipeline_Build_With_Invalid_Output_Should_Fail)
     EXPECT_EQ(ret, ERR_ACC_DATA_EXECUTE_FAILURE);
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Run_Normalize_Should_Success)
-{
+TEST_F(PipelineTest, Test_Pipeline_Run_Normalize_Should_Success) {
     // construct input tensor
     std::vector<size_t> tensorShape = {BATCH_SIZE, HEIGHT, WIDTH, CHANNEL};
     const size_t numElements = BATCH_SIZE * HEIGHT * WIDTH * CHANNEL;
@@ -123,9 +105,7 @@ TEST_F(PipelineTest, Test_Pipeline_Run_Normalize_Should_Success)
     float* outputDataPtr = static_cast<float*>(output.Ptr());
     for (size_t i = 0; i < numElements; i++) {
         EXPECT_NEAR(outputDataPtr[i], expectedValue, 1e-5f)
-            << "Mismatch at index " << i
-            << ", expected: " << expectedValue
-            << ", actual: " << outputDataPtr[i];
+            << "Mismatch at index " << i << ", expected: " << expectedValue << ", actual: " << outputDataPtr[i];
     }
 
     // run pipeline without copy input
@@ -136,14 +116,11 @@ TEST_F(PipelineTest, Test_Pipeline_Run_Normalize_Should_Success)
     float* outputDataPtr2 = static_cast<float*>(output2.Ptr());
     for (size_t i = 0; i < numElements; i++) {
         EXPECT_NEAR(outputDataPtr2[i], expectedValue, 1e-5f)
-            << "Mismatch at index " << i
-            << ", expected: " << expectedValue
-            << ", actual: " << outputDataPtr2[i];
+            << "Mismatch at index " << i << ", expected: " << expectedValue << ", actual: " << outputDataPtr2[i];
     }
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Run_With_Invalid_Tensor_DataType_Should_Fail)
-{
+TEST_F(PipelineTest, Test_Pipeline_Run_With_Invalid_Tensor_DataType_Should_Fail) {
     std::vector<size_t> tensorShape = {BATCH_SIZE, HEIGHT, WIDTH, CHANNEL};
     const size_t numElements = BATCH_SIZE * HEIGHT * WIDTH * CHANNEL;
     std::vector<int8_t> inputData(numElements, UNIFORM_VALUE_INT8);
@@ -160,8 +137,7 @@ TEST_F(PipelineTest, Test_Pipeline_Run_With_Invalid_Tensor_DataType_Should_Fail)
     EXPECT_EQ(ret, ERR_ACC_DATA_PROPERTY_CONVERT_FAILURE);
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Run_With_Multiple_Inputs_Should_Fail)
-{
+TEST_F(PipelineTest, Test_Pipeline_Run_With_Multiple_Inputs_Should_Fail) {
     Tensor input;
     std::unordered_map<std::string, std::vector<Tensor>> inputs;
     inputs["ExternalSourceOutput"].push_back({input});
@@ -172,8 +148,7 @@ TEST_F(PipelineTest, Test_Pipeline_Run_With_Multiple_Inputs_Should_Fail)
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(PipelineTest, Test_Pipeline_Run_With_Input_Vector_Size_Zero_Should_Fail)
-{
+TEST_F(PipelineTest, Test_Pipeline_Run_With_Input_Vector_Size_Zero_Should_Fail) {
     std::unordered_map<std::string, std::vector<Tensor>> inputs;
     inputs["ExternalSourceOutput"] = {};
     Tensor output;
@@ -181,10 +156,9 @@ TEST_F(PipelineTest, Test_Pipeline_Run_With_Input_Vector_Size_Zero_Should_Fail)
     auto ret = pipeline.Run(inputs, output, true);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
-} // namespace
+}  // namespace
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
     testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
     return ret;

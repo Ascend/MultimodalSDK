@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-1-22 14:00:00
@@ -24,18 +24,18 @@
 #ifndef ACCDATA_SRC_CPP_COMMON_ACCDATA_LOGGER_H_
 #define ACCDATA_SRC_CPP_COMMON_ACCDATA_LOGGER_H_
 
-#include <mutex>
-#include <iostream>
-#include <sstream>
-#include <functional>
-#include <unistd.h>
 #include <sys/syscall.h>
+#include <unistd.h>
 
 #include <cstring>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <sstream>
 
+#include "logger.h"
 #include "singleton.h"
 #include "utility.h"
-#include "logger.h"
 
 namespace acclib {
 namespace accdata {
@@ -43,11 +43,9 @@ namespace accdata {
 class AccdataLogger : public Logger {
 public:
     AccdataLogger() = default;
+    ~AccdataLogger() = default;
 
-    static AccdataLogger *Instance()
-    {
-        return Singleton<AccdataLogger>::GetInstance();
-    }
+    static AccdataLogger *Instance() { return Singleton<AccdataLogger>::GetInstance(); }
 
     void SetLogLevel(LogLevel level);
 
@@ -55,24 +53,21 @@ public:
 
     LogLevel GetLogLevel();
 
-    std::mutex &GetMutex()
-    {
-        return gMutex;
-    }
+    std::mutex &GetMutex() { return gMutex; }
 
     void Log(LogLevel level, const char *msg, const char *file, int line, const char *function);
 
     AccdataLogger(const AccdataLogger &) = delete;
 
-    AccdataLogger &operator = (const AccdataLogger &) = delete;
+    AccdataLogger &operator=(const AccdataLogger &) = delete;
 
     AccdataLogger(AccdataLogger &&) = delete;
 
-    AccdataLogger &operator = (const AccdataLogger &&) = delete;
+    AccdataLogger &operator=(AccdataLogger &&) = delete;
 
 private:
     std::mutex gMutex;
-    LogLevel mLogLevel{ LogLevel::INFO };
+    LogLevel mLogLevel{LogLevel::INFO};
     ExternalLog mLogFunc = nullptr;
 };
 
@@ -93,7 +88,7 @@ private:
 #define ACCDATA_WARN(msg) ACCDATA_LOG(LogLevel::WARN, msg)
 #define ACCDATA_INFO(msg) ACCDATA_LOG(LogLevel::INFO, msg)
 #define ACCDATA_DEBUG(msg) ACCDATA_LOG(LogLevel::DEBUG, msg)
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib
 
-#endif // ACCDATA_SRC_CPP_COMMON_ACCDATA_LOGGER_H_
+#endif  // ACCDATA_SRC_CPP_COMMON_ACCDATA_LOGGER_H_

@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: UTF-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """
 Description: MultimodalSDK Python Unit Test Base Class
 Author: MultimodalSDK
@@ -22,6 +16,7 @@ Create: 2025
 History: NA
 """
 
+import ctypes
 import inspect
 import os
 import time
@@ -29,6 +24,27 @@ import datetime
 import unittest
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
+
+
+def create_image_buffer(width, height, channels):
+    return bytearray(i % 256 for i in range(width * height * channels))
+
+
+class FakeArray:
+    def __init__(self, buf, shape, typestr):
+        if isinstance(buf, (bytes, bytearray, memoryview)):
+            addr = ctypes.addressof(ctypes.c_char.from_buffer(buf))
+        elif isinstance(buf, int):
+            addr = buf
+        else:
+            addr = 0
+        self._buf = buf
+        self.__array_interface__ = {
+            "version": 3,
+            "data": (addr, False),  # start addr and read-only sign
+            "shape": shape,
+            "typestr": typestr,
+        }
 
 
 class GTestLikeResult(unittest.TextTestResult):
@@ -54,7 +70,6 @@ class GTestLikeResult(unittest.TextTestResult):
 
 
 class BaseTestCase(unittest.TestCase):
-
     @classmethod
     def run_tests(cls):
         suite = unittest.TestSuite()
@@ -75,36 +90,45 @@ class BaseTestCase(unittest.TestCase):
         output_dir = os.path.join(os.path.dirname(__file__), "test-reports")
         os.makedirs(output_dir, exist_ok=True)
         output_file = os.path.join(output_dir, f"{file_name}.xml")
-        testsuites_elem = ET.Element("testsuites", {
-            "tests": str(result.testsRun),
-            "failures": str(len(result.failures)),
-            "disabled": "0",
-            "errors": str(len(result.errors)),
-            "time": "%.3f" % duration,
-            "timestamp": timestamp,
-            "name": "AllTests"
-        })
-        testsuite_elem = ET.Element("testsuite", {
-            "name": file_name,
-            "tests": str(result.testsRun),
-            "failures": str(len(result.failures)),
-            "disabled": "0",
-            "errors": str(len(result.errors)),
-            "time": "%.3f" % duration,
-            "timestamp": timestamp
-        })
+        testsuites_elem = ET.Element(
+            "testsuites",
+            {
+                "tests": str(result.testsRun),
+                "failures": str(len(result.failures)),
+                "disabled": "0",
+                "errors": str(len(result.errors)),
+                "time": "%.3f" % duration,
+                "timestamp": timestamp,
+                "name": "AllTests",
+            },
+        )
+        testsuite_elem = ET.Element(
+            "testsuite",
+            {
+                "name": file_name,
+                "tests": str(result.testsRun),
+                "failures": str(len(result.failures)),
+                "disabled": "0",
+                "errors": str(len(result.errors)),
+                "time": "%.3f" % duration,
+                "timestamp": timestamp,
+            },
+        )
         for test, status, message in result.test_cases:
             test_id = test.id()
             parts = test_id.split('.')
             method_name = parts[-1] if len(parts) >= 1 else ""
-            testcase_elem = ET.Element("testcase", {
-                "classname": test.__class__.__name__,
-                "name": method_name,
-                "status": "run",
-                "result": "completed" if status == "success" else status,
-                "time": "0",
-                "timestamp": timestamp
-            })
+            testcase_elem = ET.Element(
+                "testcase",
+                {
+                    "classname": test.__class__.__name__,
+                    "name": method_name,
+                    "status": "run",
+                    "result": "completed" if status == "success" else status,
+                    "time": "0",
+                    "timestamp": timestamp,
+                },
+            )
             if status == "failure":
                 failure_elem = ET.SubElement(testcase_elem, "failure", {"message": "failure"})
                 failure_elem.text = message
@@ -127,4 +151,3 @@ class BaseTestCase(unittest.TestCase):
             for line in pretty_xml.splitlines():
                 if line.strip():
                     f.write(f"{line}\n")
-

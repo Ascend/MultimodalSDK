@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-17 9:00:00
@@ -25,8 +20,7 @@
 
 namespace acclib {
 namespace accdata {
-AccDataErrorCode CropArgs::Setup(const OpSpec &spec, Workspace &ws)
-{
+AccDataErrorCode CropArgs::Setup(const OpSpec &spec, Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     (void)spec.GetArg<float>("crop_pos_x", ws, mCropPosX);
 
@@ -42,15 +36,16 @@ AccDataErrorCode CropArgs::Setup(const OpSpec &spec, Workspace &ws)
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to get argument.", errCode);
     /* 2 indicates {height, width} */
     ACCDATA_CHECK_ERRORCODE_RETURN(crop.size() == 2, "'crop' argument should have 2 elements [height, width].",
-        AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
+                                   AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 
     mCropHeight = crop[0];
     mCropWidth = crop[1];
 
     if (mCropHeight < CROP_HEIGHT_MIN || mCropWidth < CROP_WIDTH_MIN || mCropHeight > CROP_HEIGHT_MAX ||
         mCropWidth > CROP_WIDTH_MAX) {
-        ACCDATA_ERROR("Crop size should be within " << CROP_HEIGHT_MIN << " * " << CROP_WIDTH_MIN << " to " <<
-            CROP_HEIGHT_MAX << " * " << CROP_WIDTH_MAX << "!! (height * width)");
+        ACCDATA_ERROR("Crop size should be within " << CROP_HEIGHT_MIN << " * " << CROP_WIDTH_MIN << " to "
+                                                    << CROP_HEIGHT_MAX << " * " << CROP_WIDTH_MAX
+                                                    << "!! (height * width)");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
     }
 
@@ -67,10 +62,10 @@ AccDataErrorCode CropArgs::Setup(const OpSpec &spec, Workspace &ws)
             return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
         }
     }
-    ACCDATA_DEBUG("Crop args: PosX = " << mCropPosX << ", PosY = " << mCropPosY << ", W = " << mCropWidth << ", H = " <<
-        mCropHeight << ", round mode = '" << roundMode << "'.";);
+    ACCDATA_DEBUG("Crop args: PosX = " << mCropPosX << ", PosY = " << mCropPosY << ", W = " << mCropWidth
+                                       << ", H = " << mCropHeight << ", round mode = '" << roundMode << "'.";);
 
     return AccDataErrorCode::H_OK;
 }
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

@@ -1,3 +1,13 @@
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 import os.path
 
 import pytest
@@ -37,5 +47,7 @@ def test_image_not_exist(capsys):
         Image.open(file_path, DEVICE_CPU)
     assert "Failed to allocate memory" in str(exc_info.value)
     captured = capsys.readouterr()
-    assert ("CheckFilePath: Check file path failed. The file does not exist" in captured.out and
-            'Code = 0x10100001, Message = "Invalid parameter"' in captured.out)
+    assert (
+        "CheckFilePath: Check file path failed. The file does not exist" in captured.out
+        and 'Code = 0x10100001, Message = "Invalid parameter"' in captured.out
+    )

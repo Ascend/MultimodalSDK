@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-14 9:00:00
@@ -25,22 +20,21 @@
 
 #include <arm_neon.h>
 
-#include "operator/op_factory.h"
 #include "common/balance.h"
-#include "tensor/tensor_image.h"
 #include "common/tracer.h"
+#include "operator/op_factory.h"
+#include "tensor/tensor_image.h"
 
 namespace acclib {
 namespace accdata {
 
 using OutputType = float;  // Now assume the output datatype is float.
 
-AccDataErrorCode Normalize::Run(Workspace& ws)
-{
+AccDataErrorCode Normalize::Run(Workspace& ws) {
     TRACE_BEGIN(norm)
     auto errCode = AccDataErrorCode::H_OK;
-    auto &pool = ws.GetThreadPool();
-    auto &inputList = ws.GetInput(0, errCode);
+    auto& pool = ws.GetThreadPool();
+    auto& inputList = ws.GetInput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Out of range.", errCode);
 
     if (inputList.IsEmpty() || !inputList.IsValid()) {
@@ -48,7 +42,7 @@ AccDataErrorCode Normalize::Run(Workspace& ws)
         return AccDataErrorCode::H_COMMON_INVALID_PARAM;
     }
 
-    auto &outputList = ws.GetOutput(0, errCode);
+    auto& outputList = ws.GetOutput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Out of range.", errCode);
 
     errCode = Setup(ws);
@@ -74,8 +68,7 @@ AccDataErrorCode Normalize::Run(Workspace& ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Normalize::Setup(Workspace& ws)
-{
+AccDataErrorCode Normalize::Setup(Workspace& ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto& spec = GetSpec();
     if (ws.NumOutput() != spec.NumOutput()) {
@@ -83,9 +76,9 @@ AccDataErrorCode Normalize::Setup(Workspace& ws)
         return AccDataErrorCode::H_SINGLEOP_ERROR;
     }
 
-    auto &input = ws.GetInput(0, errCode);
+    auto& input = ws.GetInput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Input out of range during fused operation execution.", errCode);
+                                   "Input out of range during fused operation execution.", errCode);
     if (input.NumTensors() < 1) {
         ACCDATA_ERROR("The number of input is empty.");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -101,8 +94,7 @@ AccDataErrorCode Normalize::Setup(Workspace& ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output)
-{
+AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output) {
     switch (input.DataType()) {
         case TensorDataType::FP32:
             return AddTask<float, OutputType>(pool, input, output);
@@ -113,8 +105,7 @@ AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tenso
 }
 
 template <typename InputType, typename OutputType>
-AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output)
-{
+AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output) {
     switch (input.Layout()) {
         case TensorLayout::NHWC:
             return AddTask<InputType, OutputType, TensorLayout::NHWC>(pool, input, output);
@@ -127,8 +118,7 @@ AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tenso
 }
 
 template <typename InputType, typename OutputType, TensorLayout Layout>
-AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output)
-{
+AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tensor& output) {
     auto errCode = AccDataErrorCode::H_OK;
     auto shape = input.Shape();
     auto numSamples = mInputMeta.NumSamples();
@@ -147,7 +137,7 @@ AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tenso
         }
         param.begin = range.begin;
         param.end = range.end;
-        auto task = [this, in, out, param](int id, AccDataErrorCode &errCode) {
+        auto task = [this, in, out, param](int id, AccDataErrorCode& errCode) {
             RunTask<InputType, OutputType, Layout>(in, param, out, errCode);
         };
         pool.AddTask(task);
@@ -155,8 +145,7 @@ AccDataErrorCode Normalize::AddTask(ThreadPool& pool, const Tensor& input, Tenso
     return AccDataErrorCode::H_OK;
 }
 
-void Normalize::SetupParam(OperatorParam &param)
-{
+void Normalize::SetupParam(OperatorParam& param) {
     param.height = mInputMeta.Height();
     param.width = mInputMeta.Width();
     param.channel = mInputMeta.NumChannels();
@@ -166,8 +155,7 @@ void Normalize::SetupParam(OperatorParam &param)
 
 template <typename InputType, typename OutputType, TensorLayout Layout>
 void Normalize::RunTask(const InputType* input, const OperatorParam& param, OutputType* output,
-                        AccDataErrorCode &errCode)
-{
+                        AccDataErrorCode& errCode) {
     if constexpr (Layout == TensorLayout::NHWC) {
         RunHWC(input, param, output);
         errCode = AccDataErrorCode::H_OK;
@@ -178,12 +166,10 @@ void Normalize::RunTask(const InputType* input, const OperatorParam& param, Outp
         ACCDATA_ERROR("Unsupported layout '" << Layout << "'.");
         errCode = AccDataErrorCode::H_SINGLEOP_ERROR;
     }
-    return;
 }
 
 template <typename InputType, typename OutputType>
-void Normalize::RunHWC(const InputType* input, const OperatorParam& param, OutputType* output)
-{
+void Normalize::RunHWC(const InputType* input, const OperatorParam& param, OutputType* output) {
     auto& mean = mNormalizeArgs.Mean();
     auto& scale = mNormalizeArgs.Scale();
     auto begin = param.begin * param.height * param.width;
@@ -198,12 +184,10 @@ void Normalize::RunHWC(const InputType* input, const OperatorParam& param, Outpu
         output[i * param.channel + channelBlue] =
             (input[i * param.channel + channelBlue] - mean[channelBlue]) * scale[channelBlue];
     }
-    return;
 }
 
 template <typename InputType, typename OutputType>
-void Normalize::RunCHW(const InputType* input, const OperatorParam& param, OutputType* output)
-{
+void Normalize::RunCHW(const InputType* input, const OperatorParam& param, OutputType* output) {
     auto& mean = mNormalizeArgs.Mean();
     auto& scale = mNormalizeArgs.Scale();
     auto begin = param.begin * param.channel;
@@ -216,17 +200,16 @@ void Normalize::RunCHW(const InputType* input, const OperatorParam& param, Outpu
         float32x4_t meanValue = vdupq_n_f32(mean[channel]);
         float32x4_t scaleValue = vdupq_n_f32(scale[channel]);
         uint64_t j = 0;
-        for (; j < resolution - 3; j += 4) {    // 128位寄存器可以放4个float32,数据不足四个时单独处理
-            float32x4_t datas = vld1q_f32(&input[offset + j]);
-            datas = vsubq_f32(datas, meanValue);
-            datas = vmulq_f32(datas, scaleValue);
-            vst1q_f32(&output[offset + j], datas);
+        for (; j < resolution - 3; j += 4) {  // 128位寄存器可以放4个float32,数据不足四个时单独处理
+            float32x4_t values = vld1q_f32(&input[offset + j]);
+            values = vsubq_f32(values, meanValue);
+            values = vmulq_f32(values, scaleValue);
+            vst1q_f32(&output[offset + j], values);
         }
         for (; j < resolution; ++j) {
             output[offset + j] = (input[offset + j] - mean[channel]) * scale[channel];
         }
     }
-    return;
 }
 
 ACCDATA_REGISTER_OPERATOR(Normalize, acclib::accdata::Normalize);

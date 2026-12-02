@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-17 17:00:00
@@ -29,8 +24,7 @@
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode Graph::AddNode(const OpSpec &spec)
-{
+AccDataErrorCode Graph::AddNode(const OpSpec &spec) {
     auto errCode = AccDataErrorCode::H_OK;
     /* Only add node, not build the relationship between nodes. */
     OpNode opNode;
@@ -63,8 +57,7 @@ AccDataErrorCode Graph::AddNode(const OpSpec &spec)
     return AccDataErrorCode::H_OK;
 }
 
-std::string Graph::ToString()
-{
+std::string Graph::ToString() {
     std::ostringstream oss;
     oss << "=== Graph details ===\n";
     for (uint64_t i = 0; i < mOpNodes.size(); ++i) {
@@ -87,8 +80,7 @@ std::string Graph::ToString()
 }
 
 AccDataErrorCode Graph::LinkInput(const std::string &name, std::unordered_map<std::string, DataNodeId> &name2DataNode,
-                                  std::vector<DataNode> &dataNodes, size_t opNodeId, OpNode &opNode)
-{
+                                  std::vector<DataNode> &dataNodes, size_t opNodeId, OpNode &opNode) {
     auto it = name2DataNode.find(name);
     if (it == name2DataNode.end()) {
         ACCDATA_ERROR("DataNode not exist.");
@@ -104,8 +96,7 @@ AccDataErrorCode Graph::LinkInput(const std::string &name, std::unordered_map<st
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Graph::BuildFromPath(const std::vector<OpNodeId> &path)
-{
+AccDataErrorCode Graph::BuildFromPath(const std::vector<OpNodeId> &path) {
     auto errCode = AccDataErrorCode::H_OK;
     /* Keep the nodes in the path. */
     std::vector<OpNode> opNodes;
@@ -162,8 +153,7 @@ AccDataErrorCode Graph::BuildFromPath(const std::vector<OpNodeId> &path)
     return errCode;
 }
 
-AccDataErrorCode Graph::Build(const std::vector<std::string> &outputs, bool enableFusion)
-{
+AccDataErrorCode Graph::Build(const std::vector<std::string> &outputs, bool enableFusion) {
     auto errCode = AccDataErrorCode::H_OK;
     /* Find the path to generate the desired outputs. */
     std::vector<OpNodeId> path;
@@ -191,8 +181,7 @@ AccDataErrorCode Graph::Build(const std::vector<std::string> &outputs, bool enab
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Graph::PathToOutputs(const std::vector<std::string> &outputs, std::vector<OpNodeId> &path)
-{
+AccDataErrorCode Graph::PathToOutputs(const std::vector<std::string> &outputs, std::vector<OpNodeId> &path) {
     for (auto &output : outputs) {
         auto errCode = Traverse(output, path);
         ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to traverse graph", errCode);
@@ -204,8 +193,7 @@ AccDataErrorCode Graph::PathToOutputs(const std::vector<std::string> &outputs, s
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Graph::Fuse(const std::vector<std::string> &outputs, std::vector<OpNodeId> &path)
-{
+AccDataErrorCode Graph::Fuse(const std::vector<std::string> &outputs, std::vector<OpNodeId> &path) {
     auto errCode = AccDataErrorCode::H_OK;
     std::vector<std::string> fusePlan;
     std::vector<OpNodeId> originPath = path;
@@ -242,8 +230,7 @@ AccDataErrorCode Graph::Fuse(const std::vector<std::string> &outputs, std::vecto
 }
 
 AccDataErrorCode Graph::FindFusePlan(const std::vector<OpNodeId> &originPath, const std::vector<std::string> &outputs,
-                                     std::vector<std::string> &plan)
-{
+                                     std::vector<std::string> &plan) {
     std::ostringstream target;
     std::vector<std::string> substrings;
     for (auto id : originPath) {
@@ -262,7 +249,7 @@ AccDataErrorCode Graph::FindFusePlan(const std::vector<OpNodeId> &originPath, co
     }
     /* find ops with more than 1 output */
     std::set<OpNodeId> branchOps;
-    for (auto &id: originPath) {
+    for (auto &id : originPath) {
         if (mOpNodes[id].op->GetSpec().NumOutput() > 1) {
             branchOps.insert(id);
         }
@@ -301,8 +288,7 @@ AccDataErrorCode Graph::FindFusePlan(const std::vector<OpNodeId> &originPath, co
 }
 
 bool Graph::ValidateFusePlan(const std::vector<std::string> &plan, const std::vector<OpNodeId> &originPath,
-    const std::vector<std::string> &outputs)
-{
+                             const std::vector<std::string> &outputs) {
     /** 校验融合策略：
      * 限制条件1. 输出节点只能是融合算子的最后一个算子，否则不能融合
      *     校验原理：
@@ -332,8 +318,7 @@ bool Graph::ValidateFusePlan(const std::vector<std::string> &plan, const std::ve
 }
 
 AccDataErrorCode Graph::FuseOps(std::vector<OpNode> &opNodes, const std::string &fuseOpName,
-    std::vector<OpNodeId> nodeIds)
-{
+                                std::vector<OpNodeId> nodeIds) {
     auto errCode = AccDataErrorCode::H_OK;
     if (nodeIds.size() == 1) {  // only 1 node, means no fuse on this operation
         opNodes.emplace_back(std::move(mOpNodes[nodeIds[0]]));
@@ -351,7 +336,7 @@ AccDataErrorCode Graph::FuseOps(std::vector<OpNode> &opNodes, const std::string 
         fuseSpec.AddInput(input.name, input.device);
     }
     // step1.2: fetch output from last OpNode to be fused
-    auto endOpId = nodeIds[nodeIds.size()-1];
+    auto endOpId = nodeIds[nodeIds.size() - 1];
     auto numOutputs = mOpNodes[endOpId].op->GetSpec().NumOutput();
     OpSpec::InOutDesc output;
     for (uint64_t i = 0; i < numOutputs; ++i) {
@@ -382,8 +367,7 @@ AccDataErrorCode Graph::FuseOps(std::vector<OpNode> &opNodes, const std::string 
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Graph::UpdateGraph(std::vector<OpNode> &opNodes)
-{
+AccDataErrorCode Graph::UpdateGraph(std::vector<OpNode> &opNodes) {
     // clear all state and start adding opnode again
     mOpNodes = std::move(opNodes);
     mDataNodes.clear();
@@ -409,8 +393,7 @@ AccDataErrorCode Graph::UpdateGraph(std::vector<OpNode> &opNodes)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode Graph::Traverse(const std::string &output, std::vector<OpNodeId> &path)
-{
+AccDataErrorCode Graph::Traverse(const std::string &output, std::vector<OpNodeId> &path) {
     auto errCode = AccDataErrorCode::H_OK;
     auto it = mName2DataNode.find(output);
     if (it == mName2DataNode.end()) {
@@ -442,5 +425,5 @@ AccDataErrorCode Graph::Traverse(const std::string &output, std::vector<OpNodeId
     return AccDataErrorCode::H_OK;
 }
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

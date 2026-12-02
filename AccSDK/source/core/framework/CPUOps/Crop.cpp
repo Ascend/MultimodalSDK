@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Crop op on cpu.
  * Author: ACC SDK
  * Create: 2025
@@ -21,19 +16,18 @@
  */
 
 #include "acc/core/framework/CPUAccelerator.h"
-#include "securec.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/LogImpl.h"
+#include "securec.h"
 
 namespace {
 constexpr size_t INDEX_ONE = 1;
 constexpr size_t INDEX_TWO = 2;
 constexpr size_t INDEX_THREE = 3;
 constexpr size_t THREE_CHANNEL = 3;
-} // namespace
+}  // namespace
 namespace Acc {
-ErrorCode CPUAccelerator::Crop(CropContext& opCtx)
-{
+ErrorCode CPUAccelerator::Crop(CropContext& opCtx) {
     const Tensor& src = opCtx.inputTensorRefs[0].get();
     Tensor& dst = opCtx.outputTensorRefs[0].get();
     uint32_t top = opCtx.top;
@@ -57,4 +51,4 @@ ErrorCode CPUAccelerator::Crop(CropContext& opCtx)
     }
     return SUCCESS;
 }
-} // namespace Acc
+}  // namespace Acc

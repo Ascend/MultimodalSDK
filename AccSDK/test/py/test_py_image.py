@@ -1,30 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: UTF-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """
 Description: python device test.
 Author: ACC SDK
 Create: 2025
 History: NA
 """
+
 import os
 import sys
 import ctypes
-from accsdk_pytest import BaseTestCase
+from accsdk_pytest import BaseTestCase, FakeArray, create_image_buffer
 import acc
 
 DEFAULT_WIDTH = 1920
@@ -38,29 +33,8 @@ INVALID_HEIGHT = 8200
 INVALID_WIDTH = 8200
 
 
-def create_buffer_ptr(width: int = DEFAULT_WIDTH,
-                      height: int = DEFAULT_HEIGHT,
-                      channels: int = DEFAULT_CHANNEL):
-    total_size = width * height * channels
-    buf = bytearray((i % 256 for i in range(total_size)))
-    return buf
-
-
-class FakeArray:
-    def __init__(self, buf, shape, typestr):
-        if isinstance(buf, (bytes, bytearray, memoryview)):
-            addr = ctypes.addressof(ctypes.c_char.from_buffer(buf))
-        elif isinstance(buf, int):
-            addr = buf
-        else:
-            addr = 0
-        self._buf = buf
-        self.__array_interface__ = {
-            "version": 3,
-            "data": (addr, False),  # start addr and read-only sign
-            "shape": shape,
-            "typestr": typestr,
-        }
+def create_buffer_ptr(width: int = DEFAULT_WIDTH, height: int = DEFAULT_HEIGHT, channels: int = DEFAULT_CHANNEL):
+    return create_image_buffer(width, height, channels)
 
 
 class TestPyImage(BaseTestCase):
@@ -75,8 +49,8 @@ class TestPyImage(BaseTestCase):
     def test_create_empty_image_should_fail(self):
         is_failed = False
         try:
-            image = acc.Image()
-        except Exception as e:
+            _image = acc.Image()
+        except Exception:
             is_failed = True
         self.assertTrue(is_failed)
 
@@ -84,8 +58,8 @@ class TestPyImage(BaseTestCase):
         is_failed = False
         try:
             os.chmod(self.invalid_path, 0o640)
-            image = acc.Image(self.invalid_path.encode("utf-8"), b"cpu")
-        except Exception as e:
+            _image = acc.Image(self.invalid_path.encode("utf-8"), b"cpu")
+        except Exception:
             is_failed = True
         self.assertTrue(is_failed)
 
@@ -93,13 +67,13 @@ class TestPyImage(BaseTestCase):
         is_failed = False
         try:
             os.chmod(self.valid_path, 0o644)
-            image = acc.Image(self.valid_path.encode("utf-8"), b"cpu")
-        except Exception as e:
+            _image = acc.Image(self.valid_path.encode("utf-8"), b"cpu")
+        except Exception:
             is_failed = True
         self.assertTrue(is_failed)
 
     def test_create_image_from_valid_path_with_should_success(self):
-        is_failed = False
+        _is_failed = False
         try:
             os.chmod(self.valid_path, 0o640)
             image = acc.Image(self.valid_path.encode("utf-8"), b"cpu")
@@ -113,7 +87,7 @@ class TestPyImage(BaseTestCase):
             self.fail(f"Expected no exception, but got {e}")
 
     def test_create_image_from_clone_should_success(self):
-        is_failed = False
+        _is_failed = False
         try:
             os.chmod(self.valid_path, 0o640)
             image = acc.Image(self.valid_path.encode("utf-8"), b"cpu")
@@ -234,16 +208,18 @@ class TestPyImage(BaseTestCase):
         self.assertEqual(out_bytes, bytes(buf), "Data mismatch between input and output!")
 
     def test_from_numpy_null_pyobject_should_fail(self):
-        with self.assertRaisesRegex(RuntimeError,
-                                    "The python numpy ndarray does not have the __array_interface__ dictionary"):
+        with self.assertRaisesRegex(
+            RuntimeError, "The python numpy ndarray does not have the __array_interface__ dictionary"
+        ):
             acc.Image.from_numpy(None, 12, b"cpu")
 
     def test_from_numpy_no_array_interface_should_fail(self):
         class NoInterface:
             pass
 
-        with self.assertRaisesRegex(RuntimeError,
-                                    "The python numpy ndarray does not have the __array_interface__ dictionary"):
+        with self.assertRaisesRegex(
+            RuntimeError, "The python numpy ndarray does not have the __array_interface__ dictionary"
+        ):
             acc.Image.from_numpy(NoInterface(), 12, b"cpu")
 
     def test_from_numpy_invalid_data_field_should_fail(self):
@@ -285,9 +261,7 @@ class TestPyImage(BaseTestCase):
 
     def test_crop_success_with_valid_params(self):
         buf = create_buffer_ptr()
-        fake_np = FakeArray(
-            buf, (DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_CHANNEL), "|u1"
-        )
+        fake_np = FakeArray(buf, (DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_CHANNEL), "|u1")
         src_image = acc.Image.from_numpy(fake_np, acc.ImageFormat_RGB, b"cpu")
         dst_image = src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, acc.DeviceMode_CPU)
         self.assertEqual(dst_image.format, acc.ImageFormat_RGB)
@@ -302,26 +276,18 @@ class TestPyImage(BaseTestCase):
 
     def test_crop_failed_with_invalid_params(self):
         buf = create_buffer_ptr()
-        fake_np = FakeArray(
-            buf, (DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_CHANNEL), "|u1"
-        )
+        fake_np = FakeArray(buf, (DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_CHANNEL), "|u1")
         src_image = acc.Image.from_numpy(fake_np, acc.ImageFormat_RGB, b"cpu")
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, 1)
+            _dst_image = src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, 1)
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.crop(0, 0, 0, 0, acc.DeviceMode_CPU)
+            _dst_image = src_image.crop(0, 0, 0, 0, acc.DeviceMode_CPU)
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.crop(
-                0, 0, DEFAULT_HEIGHT + 1, DEFAULT_WIDTH + 1, acc.DeviceMode_CPU
-            )
-        fake_np = FakeArray(
-            buf, (DEFAULT_CHANNEL, DEFAULT_HEIGHT, DEFAULT_WIDTH), "|u1"
-        )
+            _dst_image = src_image.crop(0, 0, DEFAULT_HEIGHT + 1, DEFAULT_WIDTH + 1, acc.DeviceMode_CPU)
+        fake_np = FakeArray(buf, (DEFAULT_CHANNEL, DEFAULT_HEIGHT, DEFAULT_WIDTH), "|u1")
         src_image = acc.Image.from_numpy(fake_np, acc.ImageFormat_RGB_PLANAR, b"cpu")
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.crop(
-                0, 0, CROP_HEIGHT, CROP_WIDTH, acc.DeviceMode_CPU
-            )
+            _dst_image = src_image.crop(0, 0, CROP_HEIGHT, CROP_WIDTH, acc.DeviceMode_CPU)
 
     def test_resize_success_with_valid_params(self):
         buf = create_buffer_ptr()
@@ -343,15 +309,15 @@ class TestPyImage(BaseTestCase):
         fake_np = FakeArray(buf, (DEFAULT_HEIGHT, DEFAULT_WIDTH, DEFAULT_CHANNEL), '|u1')
         src_image = acc.Image.from_numpy(fake_np, acc.ImageFormat_RGB, b"cpu")
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, 1, acc.DeviceMode_CPU)
+            _dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, 1, acc.DeviceMode_CPU)
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, acc.Interpolation_BICUBIC, 1)
+            _dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, acc.Interpolation_BICUBIC, 1)
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.resize(INVALID_WIDTH, INVALID_HEIGHT, acc.Interpolation_BICUBIC, acc.DeviceMode_CPU)
+            _dst_image = src_image.resize(INVALID_WIDTH, INVALID_HEIGHT, acc.Interpolation_BICUBIC, acc.DeviceMode_CPU)
         fake_np = FakeArray(buf, (DEFAULT_CHANNEL, DEFAULT_HEIGHT, DEFAULT_WIDTH), '|u1')
         src_image = acc.Image.from_numpy(fake_np, acc.ImageFormat_RGB_PLANAR, b"cpu")
         with self.assertRaises(RuntimeError):
-            dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, acc.Interpolation_BICUBIC, acc.DeviceMode_CPU)
+            _dst_image = src_image.resize(RESIZE_WIDTH, RESIZE_HEIGHT, acc.Interpolation_BICUBIC, acc.DeviceMode_CPU)
 
     def test_to_tensor_failed_with_invalid_input(self):
         buf = create_buffer_ptr()

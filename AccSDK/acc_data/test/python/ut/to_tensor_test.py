@@ -1,28 +1,21 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 import unittest
 import pytest
 import torch
 
-import accdata.backend as _b
 import accdata.types as _t
-import accdata.ops as ops
+from accdata import ops
 from accdata.pipeline import Pipeline
 from accdata.plugin.pytorch import to_accdata_tensorlist, to_torch_tensor
 from accdata.types import TensorLayout
@@ -147,8 +140,9 @@ def test_to_tensor_smoke(thread_cnt, input_data, target_layout):
 
 @pytest.mark.parametrize("thread_cnt", [1, 8])
 @pytest.mark.parametrize("target_layout", [_t.TensorLayout.NCHW, _t.TensorLayout.NHWC, None])
-@pytest.mark.parametrize("input_data",
-                        [RandomDataSource.data_uint8_nchw_random_shape, RandomDataSource.data_uint8_nhwc_random_shape])
+@pytest.mark.parametrize(
+    "input_data", [RandomDataSource.data_uint8_nchw_random_shape, RandomDataSource.data_uint8_nhwc_random_shape]
+)
 @pytest.mark.slow
 @pytest.mark.to_tensor
 def test_to_tensor_precision(thread_cnt, input_data, target_layout):
@@ -158,4 +152,3 @@ def test_to_tensor_precision(thread_cnt, input_data, target_layout):
 
 if __name__ == '__main__':
     unittest.main()
-

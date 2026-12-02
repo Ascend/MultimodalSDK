@@ -1,45 +1,40 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: tensor file for python.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 #include "PyImage.h"
+
 #include <iostream>
 #include <string>
 
-#include "PyUtil.h"
 #include "PyTensor.h"
+#include "PyUtil.h"
+#include "acc/ErrorCode.h"
 #include "acc/image/Image.h"
 #include "acc/image/ImageOps.h"
 #include "acc/tensor/TensorOps.h"
-#include "acc/ErrorCode.h"
 #include "acc/utils/LogImpl.h"
 
 namespace {
 constexpr size_t TWO = 2;
 constexpr size_t THREE = 3;
-} // namespace
+}  // namespace
 
 namespace PyAcc {
 
-Image::Image()
-{
+Image::Image() {
     try {
         image_ = std::make_shared<Acc::Image>();
     } catch (const std::exception& ex) {
@@ -51,8 +46,7 @@ Image::Image()
     }
 }
 
-Image::Image(const char* path, const char* device)
-{
+Image::Image(const char* path, const char* device) {
     try {
         image_ = std::make_shared<Acc::Image>(path, device);
     } catch (const std::exception& ex) {
@@ -64,8 +58,7 @@ Image::Image(const char* path, const char* device)
     }
 }
 
-Image Image::clone() const
-{
+Image Image::clone() const {
     Image image;
     Acc::ErrorCode ret = image_->Clone(*image.GetImagePtr());
     if (ret != Acc::SUCCESS) {
@@ -74,56 +67,30 @@ Image Image::clone() const
     return image;
 }
 
-std::vector<size_t> Image::Size() const
-{
-    return image_->Size();
-}
+std::vector<size_t> Image::Size() const { return image_->Size(); }
 
-size_t Image::Width() const
-{
-    return image_->Width();
-}
+size_t Image::Width() const { return image_->Width(); }
 
-size_t Image::Height() const
-{
-    return image_->Height();
-}
+size_t Image::Height() const { return image_->Height(); }
 
-size_t Image::NumBytes() const
-{
-    return image_->NumBytes();
-}
+size_t Image::NumBytes() const { return image_->NumBytes(); }
 
-Acc::ImageFormat Image::Format() const
-{
-    return image_->Format();
-}
+Acc::ImageFormat Image::Format() const { return image_->Format(); }
 
-Acc::DataType Image::Dtype() const
-{
-    return image_->DType();
-}
+Acc::DataType Image::Dtype() const { return image_->DType(); }
 
-const std::string& Image::Device()
-{
+const std::string& Image::Device() {
     std::unique_ptr<char[]> device = image_->Device();
     std::string tmpStr(device.get());
     deviceStr_ = tmpStr;
     return deviceStr_;
 }
 
-std::shared_ptr<Acc::Image> Image::GetImagePtr() const
-{
-    return image_;
-}
+std::shared_ptr<Acc::Image> Image::GetImagePtr() const { return image_; }
 
-void Image::SetImage(const Acc::Image& src)
-{
-    (*image_) = src;
-}
+void Image::SetImage(const Acc::Image& src) { (*image_) = src; }
 
-PyObject* Image::numpy()
-{
+PyObject* Image::numpy() {
     NumpyData numpyData;
     numpyData.dataType = image_->DType();
     numpyData.dataPtr = image_->Ptr();
@@ -150,13 +117,11 @@ PyObject* Image::numpy()
     return ToNumpy(numpyData);
 }
 
-Image Image::open(const std::string& path, const std::string& device)
-{
+Image Image::open(const std::string& path, const std::string& device) {
     return PyAcc::Image(path.c_str(), device.c_str());
 }
 
-Image Image::from_numpy(PyObject* pyObj, Acc::ImageFormat imageFormat, const char* device)
-{
+Image Image::from_numpy(PyObject* pyObj, Acc::ImageFormat imageFormat, const char* device) {
     NumpyData numpyData = GetNumpyData(pyObj);
     if (numpyData.shape.size() != THREE) {
         throw std::runtime_error("Create Image from numpy array failed, shape should be 3D");
@@ -202,8 +167,7 @@ Image Image::from_numpy(PyObject* pyObj, Acc::ImageFormat imageFormat, const cha
     return img;
 }
 
-Image Image::resize(size_t resize_w, size_t resize_h, Acc::Interpolation interpolation, Acc::DeviceMode device_mode)
-{
+Image Image::resize(size_t resize_w, size_t resize_h, Acc::Interpolation interpolation, Acc::DeviceMode device_mode) {
     Acc::Image dst;
     Acc::ErrorCode ret = Acc::ImageResize(*image_, dst, resize_w, resize_h, interpolation, device_mode);
     if (ret != Acc::SUCCESS) {
@@ -214,8 +178,7 @@ Image Image::resize(size_t resize_w, size_t resize_h, Acc::Interpolation interpo
     return img;
 }
 
-Image Image::crop(uint32_t top, uint32_t left, uint32_t height, uint32_t width, Acc::DeviceMode device_mode)
-{
+Image Image::crop(uint32_t top, uint32_t left, uint32_t height, uint32_t width, Acc::DeviceMode device_mode) {
     Acc::Image dst;
     Acc::ErrorCode ret = Acc::ImageCrop(*image_, dst, top, left, height, width, device_mode);
     if (ret != Acc::SUCCESS) {
@@ -226,8 +189,7 @@ Image Image::crop(uint32_t top, uint32_t left, uint32_t height, uint32_t width, 
     return img;
 }
 
-Tensor Image::to_tensor(Acc::TensorFormat format, Acc::DeviceMode device_mode)
-{
+Tensor Image::to_tensor(Acc::TensorFormat format, Acc::DeviceMode device_mode) {
     Acc::Tensor srcAccTensor = image_->GetTensor();
     Acc::Tensor outputAccTensor;
     Acc::ErrorCode ret = Acc::TensorToTensor(srcAccTensor, outputAccTensor, format, device_mode);
@@ -239,4 +201,4 @@ Tensor Image::to_tensor(Acc::TensorFormat format, Acc::DeviceMode device_mode)
     outputPyTensor.SetTensor(outputAccTensor);
     return outputPyTensor;
 }
-} // namespace PyAcc
+}  // namespace PyAcc

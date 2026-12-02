@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
-from typing import List, Tuple, Optional, Union, Iterable
+from typing import List, Tuple, Optional, Union
 from pathlib import Path
 
 from .._impl import acc as _acc
@@ -39,7 +33,8 @@ def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[P
 
         if path.is_dir():
             wav_files = sorted(
-                audio_path for audio_path in path.iterdir()
+                audio_path
+                for audio_path in path.iterdir()
                 if audio_path.is_file() and audio_path.suffix.lower() == ".wav"
             )
             if not wav_files:
@@ -77,8 +72,9 @@ def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[P
     return paths, is_single_file
 
 
-def load_audio(audio_inputs: Union[str, List[str]], sr: Optional[int] = None) \
-        -> Union[Tuple[Tensor, int], List[Tuple[Tensor, int]]]:
+def load_audio(
+    audio_inputs: Union[str, List[str]], sr: Optional[int] = None
+) -> Union[Tuple[Tensor, int], List[Tuple[Tensor, int]]]:
     """
     Unified audio loading interface.
 

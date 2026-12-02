@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Processing of the video.
  * Author: ACC SDK
  * Create: 2025
@@ -21,17 +16,18 @@
  */
 #include "acc/video/Video.h"
 
-#include <chrono>
+#include <unistd.h>
+
 #include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <future>
+#include <map>
 #include <mutex>
 #include <thread>
-#include <unistd.h>
-#include <atomic>
-#include <map>
 #include <variant>
-#include <cmath>
-#include <future>
-#include <condition_variable>
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -39,32 +35,31 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-#include "acc/utils/LogImpl.h"
-#include "acc/ErrorCode.h"
-#include "acc/utils/FileUtils.h"
-#include "acc/utils/ThreadPool.h"
-#include "acc/utils/VideoUtils.h"
 #include "acc/ErrorCode.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/FileUtils.h"
+#include "acc/utils/LogImpl.h"
+#include "acc/utils/ThreadPool.h"
+#include "acc/utils/VideoUtils.h"
 namespace {
 using namespace Acc;
 
 // decode constraints
-constexpr uint32_t MAX_VIDEO_DECODE_CHANNELS = 4; // Max video decode chn num
-constexpr uint32_t DISPLAY_FRAME_NUM = 2;         // Number of display frames [0, 16]
-constexpr uint32_t REF_FRAME_NUM = 8;             // Number of reference frames [0, 16]
-constexpr uint32_t OUTPUT_RGB_CHANNELS = 3;       // Output frame chn num
-constexpr uint32_t OUTPUT_BUFFER_NUM = 8;         // Number of output buffer for each chn
-constexpr uint32_t OUTPUT_WIDTH = 0;              // Output image width, support resize, 0 for not resize
-constexpr uint32_t OUTPUT_HEIGHT = 0;             // Output image height, support resize, 0 for not resize
-constexpr uint32_t TIMEOUT = 1000;                // Default timeout
-constexpr uint32_t OUT_FRAME_FLAG_0 = 0;          // Decode success
-constexpr uint32_t OUT_FRAME_FLAG_1 = 1;          // Decode failed
-constexpr uint32_t OUT_FRAME_FLAG_2 = 2;          // Decode success but no picture
-constexpr uint32_t OUT_FRAME_FLAG_3 = 3;          // Decode failed, ref frame num error
-constexpr uint32_t OUT_FRAME_FLAG_4 = 4;          // Decode failed, frame buf size error
-constexpr float_t BUF_SIZE_WEIGHT = 1.5;          // Weight for buf size, 1.5 means 3 / 2
-constexpr auto GET_AVAILABLE_CHN_TIMEOUT = std::chrono::seconds(15); // Max waiting time for get available chnId
+constexpr uint32_t MAX_VIDEO_DECODE_CHANNELS = 4;  // Max video decode chn num
+constexpr uint32_t DISPLAY_FRAME_NUM = 2;          // Number of display frames [0, 16]
+constexpr uint32_t REF_FRAME_NUM = 8;              // Number of reference frames [0, 16]
+constexpr uint32_t OUTPUT_RGB_CHANNELS = 3;        // Output frame chn num
+constexpr uint32_t OUTPUT_BUFFER_NUM = 8;          // Number of output buffer for each chn
+constexpr uint32_t OUTPUT_WIDTH = 0;               // Output image width, support resize, 0 for not resize
+constexpr uint32_t OUTPUT_HEIGHT = 0;              // Output image height, support resize, 0 for not resize
+constexpr uint32_t TIMEOUT = 1000;                 // Default timeout
+constexpr uint32_t OUT_FRAME_FLAG_0 = 0;           // Decode success
+constexpr uint32_t OUT_FRAME_FLAG_1 = 1;           // Decode failed
+constexpr uint32_t OUT_FRAME_FLAG_2 = 2;           // Decode success but no picture
+constexpr uint32_t OUT_FRAME_FLAG_3 = 3;           // Decode failed, ref frame num error
+constexpr uint32_t OUT_FRAME_FLAG_4 = 4;           // Decode failed, frame buf size error
+constexpr float_t BUF_SIZE_WEIGHT = 1.5;           // Weight for buf size, 1.5 means 3 / 2
+constexpr auto GET_AVAILABLE_CHN_TIMEOUT = std::chrono::seconds(15);  // Max waiting time for get available chnId
 
 /**
  * @description: Checks whether the frame idx set is valid and fills it when it's empty.
@@ -72,8 +67,7 @@ constexpr auto GET_AVAILABLE_CHN_TIMEOUT = std::chrono::seconds(15); // Max wait
  * @param frameIndices: Set of frame index
  * @return int: Error code
  */
-ErrorCode CheckTargetFrameIndices(uint32_t nFrames, std::set<uint32_t>& frameIndices, int sampleNum)
-{
+ErrorCode CheckTargetFrameIndices(uint32_t nFrames, std::set<uint32_t>& frameIndices, int sampleNum) {
     if (nFrames == 0) {
         LogError << "The frame number for decoding video must be greater than zero." << GetErrorInfo(ERR_OUT_OF_RANGE);
         return ERR_OUT_OF_RANGE;
@@ -109,8 +103,7 @@ ErrorCode CheckTargetFrameIndices(uint32_t nFrames, std::set<uint32_t>& frameInd
     return SUCCESS;
 }
 
-ErrorCode CheckVideoResolution(AVStream* videoStream)
-{
+ErrorCode CheckVideoResolution(AVStream* videoStream) {
     if (videoStream == nullptr) {
         LogError << "CheckVideo resolution failed, AVStream is nullptr." << GetErrorInfo(ERR_INVALID_POINTER);
         return ERR_INVALID_POINTER;
@@ -128,8 +121,7 @@ ErrorCode CheckVideoResolution(AVStream* videoStream)
 }
 
 ErrorCode InitVideoInfo(const char* path, std::set<uint32_t>& targetIndices, int sampleNum, VideoAuxInfo& videoAuxInfo,
-                        std::vector<int>& targetKeyframeIndices)
-{
+                        std::vector<int>& targetKeyframeIndices) {
     AVFormatContext* formatCtx = nullptr;
 
     // open video file
@@ -188,8 +180,7 @@ ErrorCode InitVideoInfo(const char* path, std::set<uint32_t>& targetIndices, int
 }
 
 ErrorCode DecodeKeyframesParallel(const char* path, VideoAuxInfo& videoAuxInfo,
-                                  const std::vector<int>& targetKeyframeIndices, std::map<int, AVFrame*>& results)
-{
+                                  const std::vector<int>& targetKeyframeIndices, std::map<int, AVFrame*>& results) {
     ThreadPool& pool = ThreadPool::GetInstance();
     std::atomic<bool> errorOccurred(false);
     std::mutex resultsMutex;
@@ -233,8 +224,7 @@ ErrorCode DecodeKeyframesParallel(const char* path, VideoAuxInfo& videoAuxInfo,
 }
 
 ErrorCode ConvertFramesToImage(const std::map<int, AVFrame*>& results, const std::set<uint32_t>& targetIndices,
-                               std::vector<Image>& frames)
-{
+                               std::vector<Image>& frames) {
     std::vector<AVFrame*> rgbFrames;
     rgbFrames.reserve(targetIndices.size());
     for (int index : targetIndices) {
@@ -270,7 +260,7 @@ ErrorCode ConvertFramesToImage(const std::map<int, AVFrame*>& results, const std
     return ret;
 }
 
-} // namespace
+}  // namespace
 
 namespace Acc {
 /**
@@ -281,8 +271,7 @@ namespace Acc {
  * @return int: Error code
  */
 ErrorCode VideoDecodeCpu(const char* path, std::vector<Image>& frames, const std::set<uint32_t>& targetIndices,
-                         int sampleNum)
-{
+                         int sampleNum) {
     frames.clear();
     VideoAuxInfo videoAuxInfo;
     std::vector<int> targetKeyframeIndices;
@@ -303,8 +292,7 @@ ErrorCode VideoDecodeCpu(const char* path, std::vector<Image>& frames, const std
 }
 
 ErrorCode VideoDecode(const char* path, const char* device, std::vector<Image>& frames,
-                      const std::set<uint32_t>& frameIndices, int sampleNum)
-{
+                      const std::set<uint32_t>& frameIndices, int sampleNum) {
     if (!device || strcmp(device, "cpu") != 0) {
         LogError << "Illegal device. Only 'cpu' is supported now." << GetErrorInfo(ERR_UNSUPPORTED_TYPE);
         return ERR_UNSUPPORTED_TYPE;
@@ -328,4 +316,4 @@ ErrorCode VideoDecode(const char* path, const char* device, std::vector<Image>& 
     }
     return ret;
 }
-} // namespace Acc
+}  // namespace Acc

@@ -1,14 +1,9 @@
 /*
- * -------------------------------------------------------------------------
- *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
- *
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
- *
- *           http://license.coscl.org.cn/MulanPSL2
- *
+ *          http://license.coscl.org.cn/MulanPSL2
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
  * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
@@ -37,16 +32,13 @@
 #include "acc/tensor/TensorOps.h"
 #include "acc/utils/ErrorCodeUtils.h"
 #include "acc/utils/LogImpl.h"
-namespace Acc
-{
+namespace Acc {
 
 template <>
 ErrorCode FusionOperator::Qwen2VLImagePreprocess<Image>(const std::vector<std::shared_ptr<Image>>& images,
                                                         const QwenPreprocessConfig& config,
-                                                        std::vector<Tensor>& outputTensors)
-{
-    if (images.empty())
-    {
+                                                        std::vector<Tensor>& outputTensors) {
+    if (images.empty()) {
         LogError << "Input images should not be empty!" << GetErrorInfo(ERR_INVALID_PARAM);
         return ERR_INVALID_PARAM;
     }
@@ -57,8 +49,7 @@ ErrorCode FusionOperator::Qwen2VLImagePreprocess<Image>(const std::vector<std::s
     inputRefs.reserve(images.size());
     outputRefs.reserve(images.size());
 
-    for (size_t i = 0; i < images.size(); ++i)
-    {
+    for (size_t i = 0; i < images.size(); ++i) {
         inputRefs.push_back(std::cref(images[i]->GetTensor()));
         outputRefs.push_back(std::ref(outputTensors[i]));
     }
@@ -67,8 +58,7 @@ ErrorCode FusionOperator::Qwen2VLImagePreprocess<Image>(const std::vector<std::s
                             TensorFormat::NHWC, DeviceMode::CPU);
 
     ErrorCode ret = QwenFusionChecker(OperatorId::QWENFUSION).CheckAndImplicitMalloc(opCtx);
-    if (ret != SUCCESS)
-    {
+    if (ret != SUCCESS) {
         return ret;
     }
 
@@ -79,10 +69,8 @@ ErrorCode FusionOperator::Qwen2VLImagePreprocess<Image>(const std::vector<std::s
 template <>
 ErrorCode FusionOperator::Qwen2VLImagePreprocess<Tensor>(const std::vector<std::shared_ptr<Tensor>>& inputs,
                                                          const QwenPreprocessConfig& config,
-                                                         std::vector<Tensor>& outputTensors)
-{
-    if (inputs.empty())
-    {
+                                                         std::vector<Tensor>& outputTensors) {
+    if (inputs.empty()) {
         LogError << "Input tensors should not be empty!" << GetErrorInfo(ERR_INVALID_PARAM);
         return ERR_INVALID_PARAM;
     }
@@ -93,8 +81,7 @@ ErrorCode FusionOperator::Qwen2VLImagePreprocess<Tensor>(const std::vector<std::
     inputRefs.reserve(inputs.size());
     outputRefs.reserve(inputs.size());
 
-    for (size_t i = 0; i < inputs.size(); ++i)
-    {
+    for (size_t i = 0; i < inputs.size(); ++i) {
         inputRefs.push_back(std::cref(*inputs[i]));
         outputRefs.push_back(std::ref(outputTensors[i]));
     }
@@ -103,8 +90,7 @@ ErrorCode FusionOperator::Qwen2VLImagePreprocess<Tensor>(const std::vector<std::
                             inputRefs[0].get().Format(), DeviceMode::CPU);
 
     ErrorCode ret = QwenFusionChecker(OperatorId::QWENFUSION).CheckAndImplicitMalloc(opCtx);
-    if (ret != SUCCESS)
-    {
+    if (ret != SUCCESS) {
         return ret;
     }
 

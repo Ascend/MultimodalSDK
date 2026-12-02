@@ -1,29 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 from typing import Union, List, Dict, Tuple, Optional
 import numpy as np
 import PIL.Image as PILImage
 from PIL.Image import Resampling
 from concurrent.futures import ThreadPoolExecutor
 import math
+
 # disable huggingface connection
 # set env before import transformers
 import os
+
 os.environ['HF_DATASETS_OFFLINE'] = "1"
 os.environ['HF_HUB_OFFLINE'] = "1"
 
@@ -54,38 +50,32 @@ MAX_PIXELS = 28 * 28 * 1280
 RESCALE_FACTOR = 1 / 255
 MEAN_STD_LENGTH = 3
 GLOBAL_PARAM_WARNING = {
-    "do_resize": {
-        "type": "forced",
-        "message": "Parameter `do_resize` is not configurable and is always enabled."
-    },
-    "do_rescale": {
-        "type": "forced",
-        "message": "Parameter `do_rescale` is not configurable and is always enabled."
-    },
+    "do_resize": {"type": "forced", "message": "Parameter `do_resize` is not configurable and is always enabled."},
+    "do_rescale": {"type": "forced", "message": "Parameter `do_rescale` is not configurable and is always enabled."},
     "do_normalize": {
         "type": "forced",
-        "message": "Parameter `do_normalize` is not configurable and is always enabled."
+        "message": "Parameter `do_normalize` is not configurable and is always enabled.",
     },
     "do_convert_rgb": {
         "type": "unsupported",
-        "message": "Parameter `do_convert_rgb` is not supported. Only RGB images are allowed."
+        "message": "Parameter `do_convert_rgb` is not supported. Only RGB images are allowed.",
     },
     "data_format": {
         "type": "unsupported",
-        "message": "Parameter `data_format` is not supported. Default output channels will be first (C,H,W)."
+        "message": "Parameter `data_format` is not supported. Default output channels will be first (C,H,W).",
     },
     "resample": {
         "type": "unsupported",
-        "message": "Parameter `resample` is not supported. Only BICUBIC interpolation is used."
+        "message": "Parameter `resample` is not supported. Only BICUBIC interpolation is used.",
     },
     "rescale_factor": {
         "type": "unsupported",
-        "message": "Parameter `rescale_factor` is not supported. Only 1/255 is used."
+        "message": "Parameter `rescale_factor` is not supported. Only 1/255 is used.",
     },
     "input_data_format": {
         "type": "unsupported",
-        "message": "Parameter `input_data_format` is not supported. Only RGB with HWC format supported."
-    }
+        "message": "Parameter `input_data_format` is not supported. Only RGB with HWC format supported.",
+    },
 }
 
 
@@ -135,7 +125,8 @@ def _smart_resize(height: int, width: int, factor: int, min_pixels: int, max_pix
         raise ValueError(f"height:{height} and width:{width} must be larger than factor:{factor}")
     elif max(height, width) / min(height, width) > 200:
         raise ValueError(
-            f"absolute aspect ratio must be smaller than 200, got {max(height, width) / min(height, width)}")
+            f"absolute aspect ratio must be smaller than 200, got {max(height, width) / min(height, width)}"
+        )
     h_bar = round(height / factor) * factor
     w_bar = round(width / factor) * factor
     if h_bar * w_bar > max_pixels:
@@ -256,12 +247,11 @@ def _process_list_of_frames(frames: List[Union[np.ndarray, Image, PILImage.Image
 
     """
     if len(frames) == 0:
-        raise ValueError(f"Video list can not be empty!")
+        raise ValueError("Video list can not be empty!")
     return [[_to_mm_image(f) for f in frames]]
 
 
-def _process_list_of_videos(videos: List[Union[np.ndarray, Image, PILImage.Image, List]]) -> List[
-    List[_acc.Image]]:
+def _process_list_of_videos(videos: List[Union[np.ndarray, Image, PILImage.Image, List]]) -> List[List[_acc.Image]]:
     """
     Process a list of videos into the standard batch format.
 
@@ -320,8 +310,10 @@ def _make_batched_videos(videos: VideoInput) -> List[List[_acc.Image]]:
     # List input
     if isinstance(videos, list):
         # Check if list of frames (all 3D arrays / Image / PIL.Image)
-        if all(isinstance(f, (Image, PILImage.Image, np.ndarray)) and (not isinstance(f, np.ndarray) or f.ndim == 3)
-               for f in videos):
+        if all(
+            isinstance(f, (Image, PILImage.Image, np.ndarray)) and (not isinstance(f, np.ndarray) or f.ndim == 3)
+            for f in videos
+        ):
             return _process_list_of_frames(videos)
         # Otherwise treat as list of videos
         return _process_list_of_videos(videos)
@@ -342,9 +334,10 @@ def _check_image(img: Image, cons: ImageConstraints):
     h, w = img.height, img.width
     patch_merge = cons.patch_size * cons.merge_size
     if img.format != ImageFormat.RGB:
-        raise TypeError(f"Image must be RGB mode!")
+        raise TypeError("Image must be RGB mode!")
     if not (DEFAULT_IMAGE_MIN_SIZE <= h <= DEFAULT_IMAGE_MAX_SIZE) or not (
-            DEFAULT_IMAGE_MIN_SIZE <= w <= DEFAULT_IMAGE_MAX_SIZE):
+        DEFAULT_IMAGE_MIN_SIZE <= w <= DEFAULT_IMAGE_MAX_SIZE
+    ):
         raise ValueError(
             f"Image height and width must be between "
             f"{DEFAULT_IMAGE_MIN_SIZE} and {DEFAULT_IMAGE_MAX_SIZE}, "
@@ -391,13 +384,14 @@ def _check_image_param(parameter_name: str, value: Union[float, int, List]) -> l
     if parameter_name == "image_mean":
         lower, upper = DEFAULT_LOWER_BOUNDARY_MEAN, DEFAULT_UPPER_BOUNDARY_MEAN
         if not all(lower <= v <= upper for v in value):
-            raise ValueError(f"{parameter_name} values must be within {DEFAULT_LOWER_BOUNDARY_MEAN} and {DEFAULT_UPPER_BOUNDARY_MEAN}")
+            raise ValueError(
+                f"{parameter_name} values must be within {DEFAULT_LOWER_BOUNDARY_MEAN} and {DEFAULT_UPPER_BOUNDARY_MEAN}"
+            )
     elif parameter_name == "image_std":
         if not all(v > 0 for v in value):
             raise ValueError("All image_std values must be > 0")
 
     return [float(v) for v in value]
-
 
 
 def _resolve_params(defaults: dict, overrides: dict, *args: str) -> dict:
@@ -439,12 +433,8 @@ def _resolve_params(defaults: dict, overrides: dict, *args: str) -> dict:
         result["max_pixels"] = size[size_keys[1]]
 
     # Step 4: Validate normalization parameters
-    result["image_mean"] = _check_image_param(
-        "image_mean", result.get("image_mean")
-    )
-    result["image_std"] = _check_image_param(
-        "image_std", result.get("image_std")
-    )
+    result["image_mean"] = _check_image_param("image_mean", result.get("image_mean"))
+    result["image_std"] = _check_image_param("image_std", result.get("image_std"))
     return result
 
 
@@ -467,31 +457,34 @@ def _validate_basic_param(cons: ImageConstraints):
     max_pixels = cons.max_pixels
     if min_pixels < DEFAULT_LOWER_BOUNDARY_MIN_PIXELS:
         raise ValueError(
-            f"min_pixels ({min_pixels}) cannot be less than the lower boundary ({DEFAULT_LOWER_BOUNDARY_MIN_PIXELS})")
+            f"min_pixels ({min_pixels}) cannot be less than the lower boundary ({DEFAULT_LOWER_BOUNDARY_MIN_PIXELS})"
+        )
     if max_pixels > DEFAULT_UPPER_BOUNDARY_MAX_PIXELS:
         raise ValueError(
-            f"max_pixels ({max_pixels}) cannot exceed the upper boundary ({DEFAULT_UPPER_BOUNDARY_MAX_PIXELS})")
+            f"max_pixels ({max_pixels}) cannot exceed the upper boundary ({DEFAULT_UPPER_BOUNDARY_MAX_PIXELS})"
+        )
     if min_pixels >= max_pixels:
         raise ValueError(f"min_pixels ({min_pixels}) must be smaller than max_pixels ({max_pixels})")
 
 
-def _convert_to_acc_type(images: Optional[List[Image]], videos: Optional[List[List[Image]]]) -> Tuple[
-    Optional[List[_acc.Image]], Optional[List[List[_acc.Image]]]]:
+def _convert_to_acc_type(
+    images: Optional[List[Image]], videos: Optional[List[List[Image]]]
+) -> Tuple[Optional[List[_acc.Image]], Optional[List[List[_acc.Image]]]]:
     """
-       Convert user-provided Image or list-of-Image objects into internal _acc.Image type.
+    Convert user-provided Image or list-of-Image objects into internal _acc.Image type.
 
-       This function:
-       - Converts each Image in `images` to _acc.Image using `get_inner()`.
-       - Converts each frame in each video in `videos` to _acc.Image.
-       - Returns None for images or videos if the corresponding list is empty.
+    This function:
+    - Converts each Image in `images` to _acc.Image using `get_inner()`.
+    - Converts each frame in each video in `videos` to _acc.Image.
+    - Returns None for images or videos if the corresponding list is empty.
 
-       Args:
-           images: Optional list of Image objects to convert.
-           videos: Optional list of lists of Image objects (videos) to convert.
+    Args:
+        images: Optional list of Image objects to convert.
+        videos: Optional list of lists of Image objects (videos) to convert.
 
-       Returns:
-           A tuple of (converted_images, converted_videos), where each element is either
-           a list of _acc.Image objects or None if no images/videos were provided.
+    Returns:
+        A tuple of (converted_images, converted_videos), where each element is either
+        a list of _acc.Image objects or None if no images/videos were provided.
     """
     acc_imgs = []
     acc_videos = []
@@ -515,22 +508,22 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
     """Qwen2VL Preprocessor for images and videos."""
 
     def __init__(
-            self,
-            do_resize: bool = True,
-            size: Dict[str, int] = None,
-            resample: Resampling = Resampling.BICUBIC,
-            do_rescale: bool = True,
-            rescale_factor: Union[int, float] = RESCALE_FACTOR,
-            do_normalize: bool = True,
-            image_mean: Optional[Union[float, List[float]]] = None,
-            image_std: Optional[Union[float, List[float]]] = None,
-            do_convert_rgb: bool = True,
-            min_pixels: Optional[int] = MIN_PIXELS,
-            max_pixels: Optional[int] = MAX_PIXELS,
-            patch_size: int = PATCH_SIZE,
-            temporal_patch_size: int = TEMPORAL_PATCH_SIZE,
-            merge_size: int = MERGE_SIZE,
-            **kwargs,
+        self,
+        do_resize: bool = True,
+        size: Dict[str, int] = None,
+        resample: Resampling = Resampling.BICUBIC,
+        do_rescale: bool = True,
+        rescale_factor: Union[int, float] = RESCALE_FACTOR,
+        do_normalize: bool = True,
+        image_mean: Optional[Union[float, List[float]]] = None,
+        image_std: Optional[Union[float, List[float]]] = None,
+        do_convert_rgb: bool = True,
+        min_pixels: Optional[int] = MIN_PIXELS,
+        max_pixels: Optional[int] = MAX_PIXELS,
+        patch_size: int = PATCH_SIZE,
+        temporal_patch_size: int = TEMPORAL_PATCH_SIZE,
+        merge_size: int = MERGE_SIZE,
+        **kwargs,
     ) -> None:
         """Initialize the image processor with preprocessing parameters.
 
@@ -559,13 +552,9 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
             - Parameters marked as ignored or unsupported are logged.
             - do_resize, do_rescale, and do_normalize flags are internally enforced
               and cannot be disabled by the user.
-            """
+        """
         _log_param_warnings(GLOBAL_PARAM_WARNING)
-        _check_do_flags(
-            do_resize=do_resize,
-            do_rescale=do_rescale,
-            do_normalize=do_normalize
-        )
+        _check_do_flags(do_resize=do_resize, do_rescale=do_rescale, do_normalize=do_normalize)
 
         _warn_unused_params(
             size=size,
@@ -579,16 +568,26 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
         if image_std is None:
             log.warn("Parameter 'image_std' not provided, using default")
             image_std = STD
-        super().__init__(do_resize=do_resize, resample=resample, do_rescale=do_rescale,
-                         rescale_factor=rescale_factor,
-                         do_normalize=do_normalize, image_mean=image_mean, image_std=image_std,
-                         do_convert_rgb=do_convert_rgb,
-                         min_pixels=min_pixels, max_pixels=max_pixels, patch_size=patch_size,
-                         temporal_patch_size=temporal_patch_size,
-                         merge_size=merge_size, **kwargs)
+        super().__init__(
+            do_resize=do_resize,
+            resample=resample,
+            do_rescale=do_rescale,
+            rescale_factor=rescale_factor,
+            do_normalize=do_normalize,
+            image_mean=image_mean,
+            image_std=image_std,
+            do_convert_rgb=do_convert_rgb,
+            min_pixels=min_pixels,
+            max_pixels=max_pixels,
+            patch_size=patch_size,
+            temporal_patch_size=temporal_patch_size,
+            merge_size=merge_size,
+            **kwargs,
+        )
 
-    def _preprocess_with_accelerate(self, images: ImageInput, image_mean: List[float], image_std: List[float],
-                                    cons: ImageConstraints) -> [np.ndarray, tuple[int, int, int]]:
+    def _preprocess_with_accelerate(
+        self, images: ImageInput, image_mean: List[float], image_std: List[float], cons: ImageConstraints
+    ) -> [np.ndarray, tuple[int, int, int]]:
         """Internal preprocessing for images or frames.
 
         Args:
@@ -602,19 +601,20 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
                 - Flattened patches.
                 - Grid dimensions (T,H,W).
         """
-        h, w = _smart_resize(images[0].height, images[0].width,
-                             cons.patch_size * cons.merge_size, cons.min_pixels, cons.max_pixels)
+        h, w = _smart_resize(
+            images[0].height, images[0].width, cons.patch_size * cons.merge_size, cons.min_pixels, cons.max_pixels
+        )
         tensor_acc_list = _acc.Qwen2VLProcessor.Preprocess(images, image_mean, image_std, w, h)
-        patches = np.stack([
-            np.asarray(ObjectWrapper(t.numpy()))[0]
-            for t in tensor_acc_list
-        ])
+        patches = np.stack([np.asarray(ObjectWrapper(t.numpy()))[0] for t in tensor_acc_list])
         # NOTE: The following patch partitioning and reshaping strictly follows
         # the Qwen2-VL paper design. Do not modify!
         patches = patches.transpose(0, 3, 1, 2)
         if patches.shape[0] % cons.temporal_patch_size != 0:
-            repeats = np.repeat(patches[-1][np.newaxis],
-                                cons.temporal_patch_size - (patches.shape[0] % cons.temporal_patch_size), axis=0)
+            repeats = np.repeat(
+                patches[-1][np.newaxis],
+                cons.temporal_patch_size - (patches.shape[0] % cons.temporal_patch_size),
+                axis=0,
+            )
             patches = np.concatenate([patches, repeats], axis=0)
 
         channel = patches.shape[1]
@@ -639,10 +639,7 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
         return flatten_patches, (grid_t, grid_h, grid_w)
 
     def _prepare_and_validate_images_and_videos(
-            self,
-            images: ImageInput,
-            videos: VideoInput,
-            cons: ImageConstraints
+        self, images: ImageInput, videos: VideoInput, cons: ImageConstraints
     ) -> Tuple[Optional[List[Image]], Optional[List[List[Image]]]]:
         """Prepare and validate images and videos.
 
@@ -663,7 +660,7 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
                     or None if no images were provided.
                 videos (Optional[List[List[_acc.Image]]]): Batched and validated list of videos
                     (each video is a list of frames), or None if no videos were provided.
-            """
+        """
         _validate_basic_param(cons)
         if images is not None:
             images = _make_flat_list_of_images(images)
@@ -677,12 +674,12 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
         return images, videos
 
     def _preprocess_images_and_videos(
-            self,
-            images: Optional[List["_acc.Image"]],
-            videos: Optional[List[List["_acc.Image"]]],
-            cons: ImageConstraints,
-            image_mean: Union[float, List[float]],
-            image_std: Union[float, List[float]]
+        self,
+        images: Optional[List["_acc.Image"]],
+        videos: Optional[List[List["_acc.Image"]]],
+        cons: ImageConstraints,
+        image_mean: Union[float, List[float]],
+        image_std: Union[float, List[float]],
     ) -> Dict[str, np.ndarray]:
         """Preprocess images and videos into patch tensors.
 
@@ -720,15 +717,9 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
                 vision_grid_thws.append(grid_thw)
 
             if is_video:
-                return {
-                    "pixel_values_videos": np.array(pixel_values),
-                    "video_grid_thw": np.array(vision_grid_thws)
-                }
+                return {"pixel_values_videos": np.array(pixel_values), "video_grid_thw": np.array(vision_grid_thws)}
             else:
-                return {
-                    "pixel_values": np.array(pixel_values),
-                    "image_grid_thw": np.array(vision_grid_thws)
-                }
+                return {"pixel_values": np.array(pixel_values), "image_grid_thw": np.array(vision_grid_thws)}
 
         if images is not None and videos is None:
             data = process_inputs([[img] for img in images], is_video=False)
@@ -736,26 +727,28 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
             data = process_inputs(videos, is_video=True)
         return data
 
-    def preprocess(self,
-                   images: ImageInput,
-                   videos: VideoInput = None,
-                   do_resize: Optional[bool] = None,
-                   size: Dict[str, int] = None,
-                   min_pixels: Optional[int] = None,
-                   max_pixels: Optional[int] = None,
-                   resample: Resampling = None,
-                   do_rescale: Optional[bool] = None,
-                   rescale_factor: Optional[float] = None,
-                   do_normalize: Optional[bool] = None,
-                   image_mean: Optional[Union[float, List[float]]] = None,
-                   image_std: Optional[Union[float, List[float]]] = None,
-                   patch_size: Optional[int] = None,
-                   temporal_patch_size: Optional[int] = None,
-                   merge_size: Optional[int] = None,
-                   do_convert_rgb: Optional[bool] = None,
-                   return_tensors: Optional[str] = None,
-                   data_format: Optional[str] = None,
-                   input_data_format: Optional[str] = None) -> BatchFeature:
+    def preprocess(
+        self,
+        images: ImageInput,
+        videos: VideoInput = None,
+        do_resize: Optional[bool] = None,
+        size: Dict[str, int] = None,
+        min_pixels: Optional[int] = None,
+        max_pixels: Optional[int] = None,
+        resample: Resampling = None,
+        do_rescale: Optional[bool] = None,
+        rescale_factor: Optional[float] = None,
+        do_normalize: Optional[bool] = None,
+        image_mean: Optional[Union[float, List[float]]] = None,
+        image_std: Optional[Union[float, List[float]]] = None,
+        patch_size: Optional[int] = None,
+        temporal_patch_size: Optional[int] = None,
+        merge_size: Optional[int] = None,
+        do_convert_rgb: Optional[bool] = None,
+        return_tensors: Optional[str] = None,
+        data_format: Optional[str] = None,
+        input_data_format: Optional[str] = None,
+    ) -> BatchFeature:
         """Public preprocessing API.
 
         Args:
@@ -788,7 +781,7 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
             data_format=data_format,
             resample=resample,
             rescale_factor=rescale_factor,
-            input_data_format=input_data_format
+            input_data_format=input_data_format,
         )
         defaults = {
             "min_pixels": self.min_pixels,

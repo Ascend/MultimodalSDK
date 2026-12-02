@@ -79,6 +79,9 @@ WarningsAsErrors: '*'
 # 规则精细配置（命名规范 + 行为控制）
 ###########################################################################
 CheckOptions:
+  # Keep the existing copy/move semantics when a class only declares a defaulted destructor.
+  - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor
+    value: 'true'
   - key: cppcoreguidelines-macro-usage.AllowConstexprMacros
     value: 'false'
   - key: cppcoreguidelines-macro-usage.CheckMacroParameters

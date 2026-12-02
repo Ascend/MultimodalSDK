@@ -1,28 +1,19 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 import unittest
 import pytest
 import torch
-import numpy as np
 
-import accdata.backend as _b
-import accdata.types as _t
 from accdata.pipeline import Pipeline
 from accdata.plugin.pytorch import to_accdata_tensorlist
 from accdata.plugin.pytorch import to_torch_tensorlist
@@ -36,22 +27,25 @@ target_size_1024 = (1024, 1024)
 
 @pytest.mark.smoke
 class ResizeCropTest(unittest.TestCase):
-    def setUp(self):
-        pass
+    target_size: list[int] | tuple[int, int]
+    interpolation_mode: str
+    pipe: Pipeline
 
     def resize_crop_normal(self, test_data, batch_size=10, thread_cnt=8, queue_depth=10, interpolation_mode="bicubic"):
         for params in test_data:
             resize_size = params.get_resize_pos()
             self.target_size = params.target_size
-            if not TorchOpTransforms.check_image_size(resize_size) or not\
-                TorchOpTransforms.check_image_size(self.target_size):
+            if not TorchOpTransforms.check_image_size(resize_size) or not TorchOpTransforms.check_image_size(
+                self.target_size
+            ):
                 continue
             self.interpolation_mode = interpolation_mode
             pipe = Pipeline(batch_size, queue_depth, thread_cnt)
             with pipe:
                 image_data = ops.external_source("images")
-                resize_crop = ops.resize_crop(image_data.output, resize_size, params.target_size,
-                                              interpolation_mode=interpolation_mode)
+                resize_crop = ops.resize_crop(
+                    image_data.output, resize_size, params.target_size, interpolation_mode=interpolation_mode
+                )
             pipe.build([image_data.spec, resize_crop.spec], [resize_crop.output])
             input_data = {image_data.output.name: to_accdata_tensorlist([params.tensor])}
             outputs = pipe.run(**input_data)
@@ -68,8 +62,9 @@ class ResizeCropTest(unittest.TestCase):
             self.interpolation_mode = interpolation_mode
             with pipe:
                 image_data = ops.external_source("images")
-                resize_crop = ops.resize_crop(image_data.output, resize=resize_size, crop=crop_size,
-                                              interpolation_mode=interpolation_mode)
+                resize_crop = ops.resize_crop(
+                    image_data.output, resize=resize_size, crop=crop_size, interpolation_mode=interpolation_mode
+                )
             pipe.build([image_data.spec, resize_crop.spec], [resize_crop.output])
             input_data = {image_data.output.name: to_accdata_tensorlist([params.tensor])}
             outputs = pipe.run(**input_data)
@@ -86,8 +81,9 @@ class ResizeCropTest(unittest.TestCase):
         pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with pipe:
             image_data = ops.external_source("images")
-            resize_crop = ops.resize_crop(image_data.output, resize_size, params.target_size,
-                                            interpolation_mode="bilinear")
+            resize_crop = ops.resize_crop(
+                image_data.output, resize_size, params.target_size, interpolation_mode="bilinear"
+            )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([image_data.spec, resize_crop.spec], [resize_crop.output])
             input_data = {image_data.output.name: to_accdata_tensorlist([params.tensor])}
@@ -101,8 +97,9 @@ class ResizeCropTest(unittest.TestCase):
         pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with pipe:
             image_data = ops.external_source("images")
-            resize_crop = ops.resize_crop(image_data.output, resize_size, params.target_size,
-                                            interpolation_mode="bilinear")
+            resize_crop = ops.resize_crop(
+                image_data.output, resize_size, params.target_size, interpolation_mode="bilinear"
+            )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([image_data.spec, resize_crop.spec], [resize_crop.output])
             input_data = {image_data.output.name: to_accdata_tensorlist([params.tensor])}
@@ -125,7 +122,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, target_size_1024, round_mode="anything")
             self.assertIn("received 'anything'", str(context.exception))
 
-    def test_resize_crop_resize_none(self):    # 测试resize未输入情况
+    def test_resize_crop_resize_none(self):  # 测试resize未输入情况
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
             image_data = ops.external_source("images")
@@ -133,7 +130,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, None)
             self.assertIn("Invalid resize input!", str(context.exception))
 
-    def test_resize_crop_crop_height_greater_than_resize_height(self): # 测试crop的height比resize的height大的情况
+    def test_resize_crop_crop_height_greater_than_resize_height(self):  # 测试crop的height比resize的height大的情况
         _crop = (2000, 1024)
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -142,7 +139,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, target_size_1024, crop=_crop, interpolation_mode="bilinear")
             self.assertIn("crop height size cannot greater than resize height size", str(context.exception))
 
-    def test_resize_crop_crop_width_greater_than_resize_width(self): # 测试crop的weight比resize的weight大的情况
+    def test_resize_crop_crop_width_greater_than_resize_width(self):  # 测试crop的weight比resize的weight大的情况
         _crop = (1024, 2000)
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -151,25 +148,27 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, target_size_1024, crop=_crop, interpolation_mode="bilinear")
             self.assertIn("crop width size cannot greater than resize width size", str(context.exception))
 
-    def test_resize_crop_invalid_input(self): # 测试input不为DataNode_的情况
+    def test_resize_crop_invalid_input(self):  # 测试input不为DataNode_的情况
         _input = {"bad_key": 1}
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
             with self.assertRaises(TypeError) as context:
                 ops.resize_crop(_input, target_size_1024, interpolation_mode="bilinear")
-            self.assertIn(f"Expected inputs of type 'DataNode'. "
-                          f"Received input of type '{type(_input)}'.", str(context.exception))
+            self.assertIn(
+                f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.", str(context.exception)
+            )
 
-    def test_resize_crop_none_input(self): # 测试input不为DataNode_的情况
+    def test_resize_crop_none_input(self):  # 测试input不为DataNode_的情况
         _input = None
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
             with self.assertRaises(TypeError) as context:
                 ops.resize_crop(_input, target_size_1024, interpolation_mode="bilinear")
-            self.assertIn(f"Expected inputs of type 'DataNode'. "
-                          f"Received input of type '{type(_input)}'.", str(context.exception))
+            self.assertIn(
+                f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.", str(context.exception)
+            )
 
-    def test_resize_crop_with_invalid_resize_type(self): # 测试resize的类型不合法的问题
+    def test_resize_crop_with_invalid_resize_type(self):  # 测试resize的类型不合法的问题
         _resize = {"bad_key": 1}
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -178,7 +177,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, _resize, interpolation_mode="bilinear")
             self.assertIn("Invalid resize input!", str(context.exception))
 
-    def test_resize_crop_with_invalid_resize_elements(self): # 测试resize的参数不合法的问题
+    def test_resize_crop_with_invalid_resize_elements(self):  # 测试resize的参数不合法的问题
         _resize = (1024, "1024")
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -187,7 +186,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, _resize, interpolation_mode="bilinear")
             self.assertIn("Invalid resize input!", str(context.exception))
 
-    def test_resize_crop_with_invalid_resize_size(self): # 测试resize的长度不为2的问题
+    def test_resize_crop_with_invalid_resize_size(self):  # 测试resize的长度不为2的问题
         _resize = (1024, 1024, 1024)
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -196,7 +195,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, _resize, interpolation_mode="bilinear")
             self.assertIn("Invalid resize input!", str(context.exception))
 
-    def test_resize_crop_with_invalid_crop_type(self): # 测试crop的类型不合法的问题
+    def test_resize_crop_with_invalid_crop_type(self):  # 测试crop的类型不合法的问题
         _crop = {"bad_key": 1}
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -205,7 +204,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, target_size_1024, crop=_crop, interpolation_mode="bilinear")
             self.assertIn("Invalid crop input!", str(context.exception))
 
-    def test_resize_crop_with_invalid_crop_elements(self): # 测试crop的参数不合法的问题
+    def test_resize_crop_with_invalid_crop_elements(self):  # 测试crop的参数不合法的问题
         _crop = (1024, "1024")
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -214,7 +213,7 @@ class ResizeCropTest(unittest.TestCase):
                 ops.resize_crop(image_data.output, target_size_1024, crop=_crop, interpolation_mode="bilinear")
             self.assertIn("Invalid crop input!", str(context.exception))
 
-    def test_resize_crop_with_invalid_crop_size(self): # 测试crop的长度不为2的问题
+    def test_resize_crop_with_invalid_crop_size(self):  # 测试crop的长度不为2的问题
         _crop = (1024, 1024, 1024)
         self.pipe = Pipeline(batch_size=10, num_threads=8, queue_depth=10)
         with self.pipe:
@@ -222,7 +221,6 @@ class ResizeCropTest(unittest.TestCase):
             with self.assertRaises(ValueError) as context:
                 ops.resize_crop(image_data.output, target_size_1024, crop=_crop, interpolation_mode="bilinear")
             self.assertIn("Invalid crop input!", str(context.exception))
-
 
     def test_resize_height_less_than_10(self):
         resize_size = (5, 1024)
@@ -378,6 +376,7 @@ class ResizeCropTest(unittest.TestCase):
             pipe.run(**inputs)
         self.assertIn("Pipeline run failed with error code", str(context.exception))
 
+
 resize_crop_test_suits = ResizeCropTest()
 resize_crop_test_suits.setUp()
 
@@ -388,8 +387,9 @@ resize_crop_test_suits.setUp()
 @pytest.mark.parametrize("interpolation_mode", ["bilinear", "bicubic"])
 @pytest.mark.smoke
 def test_resize_crop_normal(batch_size, thread_cnt, queue_depth, interpolation_mode):
-    resize_crop_test_suits.resize_crop_normal(RandomDataSource.data_float_nchw,
-                                            batch_size, thread_cnt, queue_depth, interpolation_mode)
+    resize_crop_test_suits.resize_crop_normal(
+        RandomDataSource.data_float_nchw, batch_size, thread_cnt, queue_depth, interpolation_mode
+    )
 
 
 @pytest.mark.parametrize("resize_height", [20, 8192])
@@ -400,8 +400,9 @@ def test_resize_crop_normal(batch_size, thread_cnt, queue_depth, interpolation_m
 def test_resize_crop_boundary_params(resize_height, resize_width, crop_size_less, interpolation_mode):
     resize_size = [resize_height, resize_width]
     crop_size = [resize_height - crop_size_less, resize_width - crop_size_less]
-    resize_crop_test_suits.resize_crop_with_boundary_params(RandomDataSource.data_float_nchw,
-                                                            resize_size, crop_size, interpolation_mode)
+    resize_crop_test_suits.resize_crop_with_boundary_params(
+        RandomDataSource.data_float_nchw, resize_size, crop_size, interpolation_mode
+    )
 
 
 @pytest.mark.parametrize("thread_cnt", [1, 8])
@@ -409,8 +410,9 @@ def test_resize_crop_boundary_params(resize_height, resize_width, crop_size_less
 @pytest.mark.slow
 def test_resize_crop_precision(thread_cnt, interpolation_mode):
     RandomDataSource.create_random_data_source_slow()
-    resize_crop_test_suits.resize_crop_normal(RandomDataSource.data_float_nchw_random_shape,
-                                            8, thread_cnt, 4, interpolation_mode)
+    resize_crop_test_suits.resize_crop_normal(
+        RandomDataSource.data_float_nchw_random_shape, 8, thread_cnt, 4, interpolation_mode
+    )
 
 
 @pytest.mark.parametrize("resize_height", [20, 8192])
@@ -422,8 +424,9 @@ def test_resize_crop_boundary_params_precision(resize_height, resize_width, crop
     resize_size = [resize_height, resize_width]
     crop_size = [resize_height - crop_size_less, resize_width - crop_size_less]
     RandomDataSource.create_random_data_source_slow()
-    resize_crop_test_suits.resize_crop_with_boundary_params(RandomDataSource.data_float_nchw_random_shape,
-                                                            resize_size, crop_size, interpolation_mode)
+    resize_crop_test_suits.resize_crop_with_boundary_params(
+        RandomDataSource.data_float_nchw_random_shape, resize_size, crop_size, interpolation_mode
+    )
 
 
 if __name__ == "__main__":

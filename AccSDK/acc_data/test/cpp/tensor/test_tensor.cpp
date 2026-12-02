@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-4-7 9:00:00
@@ -21,6 +16,7 @@
  * @LastEditTime: 2025-4-7 9:00:00
  */
 #include <gtest/gtest.h>
+
 #include <thread>
 
 #include "tensor/tensor.h"
@@ -35,9 +31,9 @@ public:
     void TearDown() {}
     size_t mHeight360p{640};   // 640 360pH
     size_t mHeight720p{1280};  // 1280 720pH
-    size_t mWidth360p{360};   // 360 360pW
-    size_t mWidth720p{720};   // 720 720pW
-    size_t mChannel{3};   // 3 is channel count
+    size_t mWidth360p{360};    // 360 360pW
+    size_t mWidth720p{720};    // 720 720pW
+    size_t mChannel{3};        // 3 is channel count
     std::vector<size_t> mShapeNhwc360p{1, mHeight360p, mWidth360p, mChannel};
     std::vector<size_t> mShapeNchw360p{1, mChannel, mHeight360p, mWidth360p};
     std::vector<size_t> mShapeNhwc720p{1, mHeight720p, mWidth720p, mChannel};
@@ -46,8 +42,7 @@ public:
     size_t mBytes720p = mHeight720p * mWidth720p * mChannel * sizeof(float);
 };
 
-TEST_F(TestTensor, TestTensorBasic)
-{
+TEST_F(TestTensor, TestTensorBasic) {
     Tensor t = std::move(Tensor());
     t = Tensor();
 
@@ -68,8 +63,7 @@ TEST_F(TestTensor, TestTensorBasic)
     ASSERT_EQ(0, TensorDataTypeSize(TensorDataType::LAST));
 }
 
-TEST_F(TestTensor, TestResize)
-{
+TEST_F(TestTensor, TestResize) {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
@@ -88,8 +82,7 @@ TEST_F(TestTensor, TestResize)
     ASSERT_EQ(originTensor.GetSize(), mBytes720p);
 }
 
-TEST_F(TestTensor, TestCopy)
-{
+TEST_F(TestTensor, TestCopy) {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
@@ -108,27 +101,26 @@ TEST_F(TestTensor, TestCopy)
     }
 }
 
-TEST_F(TestTensor, TestCopyWithDataIsNullptr) // 源数据指针为空指针，copy失败
+TEST_F(TestTensor, TestCopyWithDataIsNullptr)  // 源数据指针为空指针，copy失败
 {
     Tensor copyTensor;
     TensorShape tensorShape = {1, 3, 1080, 1920};
     EXPECT_EQ(copyTensor.Copy<float>(nullptr, tensorShape), AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestTensor, TestCopyWithErrorType) // 源数据Datatype异常
+TEST_F(TestTensor, TestCopyWithErrorType)  // 源数据Datatype异常
 {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
 
     Tensor copyTensor;
-    AccDataErrorCode errCode = copyTensor.Copy(originTensor.RawDataPtr().get(),
-        {1, mChannel, mHeight360p, mWidth360p}, TensorDataType::LAST);
+    AccDataErrorCode errCode =
+        copyTensor.Copy(originTensor.RawDataPtr().get(), {1, mChannel, mHeight360p, mWidth360p}, TensorDataType::LAST);
     EXPECT_EQ(errCode, AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestTensor, TestShareData)
-{
+TEST_F(TestTensor, TestShareData) {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
@@ -141,14 +133,14 @@ TEST_F(TestTensor, TestShareData)
     ASSERT_EQ(copyTensor.RawDataPtr(), originTensor.RawDataPtr());
 }
 
-TEST_F(TestTensor, TestShareDataIsNullptr) // 源数据指针为空指针，share失败
+TEST_F(TestTensor, TestShareDataIsNullptr)  // 源数据指针为空指针，share失败
 {
     Tensor shareTensor;
     TensorShape tensorShape = {1, 3, 1080, 1920};
     EXPECT_EQ(shareTensor.ShareData<float>(nullptr, tensorShape), AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestTensor, TestShareDataErrorType) // 源数据Datatype异常
+TEST_F(TestTensor, TestShareDataErrorType)  // 源数据Datatype异常
 {
     auto rawPtr = std::make_shared<float>(0.0f);
     Tensor shareTensor;
@@ -156,8 +148,7 @@ TEST_F(TestTensor, TestShareDataErrorType) // 源数据Datatype异常
     EXPECT_EQ(errCode, AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestTensor, TestIsDataType)
-{
+TEST_F(TestTensor, TestIsDataType) {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
@@ -172,7 +163,7 @@ TEST_F(TestTensor, TestIsDataType)
     ASSERT_EQ(isDouble, false);
 }
 
-TEST_F(TestTensor, TestShareDataErrorShape) // 源数据shape存在0
+TEST_F(TestTensor, TestShareDataErrorShape)  // 源数据shape存在0
 {
     auto rawPtr = std::make_shared<float>(0.0f);
 
@@ -183,15 +174,14 @@ TEST_F(TestTensor, TestShareDataErrorShape) // 源数据shape存在0
     EXPECT_EQ(errCode, AccDataErrorCode::H_TENSOR_ERROR);
 }
 
-TEST_F(TestTensor, TestCopyWithErrorShape) // 源数据shape存在0
+TEST_F(TestTensor, TestCopyWithErrorShape)  // 源数据shape存在0
 {
     Tensor originTensor;
     originTensor.SetLayout(TensorLayout::NCHW);
     originTensor.Resize(mShapeNchw360p, TensorDataType::FP32);
- 
+
     Tensor copyTensor;
-    AccDataErrorCode errCode = copyTensor.Copy(originTensor.RawDataPtr().get(),
-        {1, 0, 0}, TensorDataType::FP32);
+    AccDataErrorCode errCode = copyTensor.Copy(originTensor.RawDataPtr().get(), {1, 0, 0}, TensorDataType::FP32);
     EXPECT_EQ(errCode, AccDataErrorCode::H_TENSOR_ERROR);
 }
 

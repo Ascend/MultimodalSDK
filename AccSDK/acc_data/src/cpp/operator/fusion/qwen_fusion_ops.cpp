@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-7-10 14:00:00
@@ -23,17 +18,16 @@
 
 #include "qwen_fusion_ops.h"
 
+#include <climits>
+
 #include "common/balance.h"
 #include "common/tracer.h"
 #include "operator/op_factory.h"
 
-#include <climits>
-
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode QwenFusionOp::Run(Workspace &ws)
-{
+AccDataErrorCode QwenFusionOp::Run(Workspace &ws) {
     TRACE_BEGIN(qwen_fuison_op)
     AccDataErrorCode errCode = AccDataErrorCode::H_OK;
     auto &input = ws.GetInput(0, errCode);
@@ -45,15 +39,14 @@ AccDataErrorCode QwenFusionOp::Run(Workspace &ws)
     }
     errCode = Setup(ws);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Failed to set up the to qwen2vl fusion operator.", errCode);
+                                   "Failed to set up the to qwen2vl fusion operator.", errCode);
 
     auto &output = ws.GetOutput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Output out of range during fused operation execution.", errCode);
+                                   "Output out of range during fused operation execution.", errCode);
     TensorListShape outputShape;
     errCode = GetOutputShape(input, outputShape);
-    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Failed to get output shape.", errCode);
+    ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to get output shape.", errCode);
     errCode = output.Resize<ResultType>(outputShape);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to resize.", errCode);
     auto &pool = ws.GetThreadPool();
@@ -63,8 +56,8 @@ AccDataErrorCode QwenFusionOp::Run(Workspace &ws)
         auto &in = input[i];
         auto &out = output[i];
         errCode = ClassifyTask<uint8_t, ResultType>(pool, in, out);
-        ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-                                       "Failed to run Qwen2 Vl fusion task.", errCode);
+        ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to run Qwen2 Vl fusion task.",
+                                       errCode);
     }
     errCode = pool.RunAll();
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to run Qwen2 VL op: ", errCode);
@@ -73,13 +66,12 @@ AccDataErrorCode QwenFusionOp::Run(Workspace &ws)
     return errCode;
 }
 
-AccDataErrorCode QwenFusionOp::Setup(Workspace &ws)
-{
+AccDataErrorCode QwenFusionOp::Setup(Workspace &ws) {
     AccDataErrorCode errCode = AccDataErrorCode::H_OK;
     auto &spec = GetSpec();
     auto &input = ws.GetInput(0, errCode);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Input out of range during fused operation execution.", errCode);
+                                   "Input out of range during fused operation execution.", errCode);
     if (input.NumTensors() < 1) {
         ACCDATA_ERROR("The number of input is empty.");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
@@ -87,25 +79,23 @@ AccDataErrorCode QwenFusionOp::Setup(Workspace &ws)
 
     errCode = mInputMeta.Setup(input[0]);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Failed get mInputMeta for Qwen2 Vl fusion operation.", errCode);
+                                   "Failed get mInputMeta for Qwen2 Vl fusion operation.", errCode);
     errCode = mNormalizeArgs.Setup(spec, ws);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Failed get mNormalizeArgs for Qwen2 Vl fusion operation.", errCode);
+                                   "Failed get mNormalizeArgs for Qwen2 Vl fusion operation.", errCode);
     errCode = mQwenArgs.Setup(spec, ws);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK,
-        "Failed get mQwenArgs for Qwen2 Vl fusion operation.", errCode);
+                                   "Failed get mQwenArgs for Qwen2 Vl fusion operation.", errCode);
 
     return errCode;
 }
 
-AccDataErrorCode QwenFusionOp::GetOutputShape(const TensorList &input, TensorListShape& outputShape)
-{
+AccDataErrorCode QwenFusionOp::GetOutputShape(const TensorList &input, TensorListShape &outputShape) {
     auto numSamples = mInputMeta.NumSamples();
     auto temporalPatchSize = mQwenArgs.TemporalPatchSize();
     auto patchSize = mQwenArgs.PatchSize();
     auto mergeSize = mQwenArgs.MergeSize();
-    if (patchSize * mergeSize > mInputMeta.Height() ||
-        patchSize * mergeSize > mInputMeta.Width()) {
+    if (patchSize * mergeSize > mInputMeta.Height() || patchSize * mergeSize > mInputMeta.Width()) {
         ACCDATA_ERROR("PatchSize * mergeSize should be less than input height and width.");
         return AccDataErrorCode::H_COMMON_OPERATOR_ERROR;
     }
@@ -123,7 +113,7 @@ AccDataErrorCode QwenFusionOp::GetOutputShape(const TensorList &input, TensorLis
 
     // if input has only 1 image, then need to duplicate the processed image twice
     if (numSamples == 1) {
-        numSamples = 2; // 2 is Qwen tile
+        numSamples = 2;  // 2 is Qwen tile
     }
     auto gridT = numSamples / temporalPatchSize;
     auto gridH = height / patchSize;
@@ -135,9 +125,7 @@ AccDataErrorCode QwenFusionOp::GetOutputShape(const TensorList &input, TensorLis
     return AccDataErrorCode::H_OK;
 }
 
-
-QwenFusionOp::Param QwenFusionOp::SetupParam()
-{
+QwenFusionOp::Param QwenFusionOp::SetupParam() {
     Param param;
     param.height = mInputMeta.Height();
     param.width = mInputMeta.Width();
@@ -152,8 +140,7 @@ QwenFusionOp::Param QwenFusionOp::SetupParam()
     return param;
 }
 
-std::vector<int64_t> QwenFusionOp::SmartResize(int64_t factor)
-{
+std::vector<int64_t> QwenFusionOp::SmartResize(int64_t factor) {
     auto height = mInputMeta.Height();
     auto width = mInputMeta.Width();
     auto resizeH = PyRound(static_cast<double>(height) / static_cast<double>(factor)) * factor;
@@ -168,12 +155,11 @@ std::vector<int64_t> QwenFusionOp::SmartResize(int64_t factor)
         resizeW = std::ceil(width * beta / factor) * factor;
     }
 
-    return { resizeH, resizeW };
+    return {resizeH, resizeW};
 }
 
 template <typename InputType, typename OutputType>
-AccDataErrorCode QwenFusionOp::ClassifyTask(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode QwenFusionOp::ClassifyTask(ThreadPool &pool, const Tensor &input, Tensor &output) {
     auto inLayout = input.Layout();
     if (inLayout != TensorLayout::NHWC) {
         ACCDATA_ERROR("Unsupported input layout " << inLayout);
@@ -190,8 +176,7 @@ AccDataErrorCode QwenFusionOp::ClassifyTask(ThreadPool &pool, const Tensor &inpu
 }
 
 template <typename InputType, typename OutputType, TensorLayout InLayout>
-AccDataErrorCode QwenFusionOp::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output)
-{
+AccDataErrorCode QwenFusionOp::AddTask(ThreadPool &pool, const Tensor &input, Tensor &output) {
     int numThreads = pool.NumThreads();
     auto numberSamples = mInputMeta.NumSamples();
     auto strideIn = NumElements(input.Shape(), 1);
@@ -224,23 +209,19 @@ AccDataErrorCode QwenFusionOp::AddTask(ThreadPool &pool, const Tensor &input, Te
 }
 
 template <typename InputType, typename OutputType, TensorLayout InLayout>
-void QwenFusionOp::RunTask(const InputType *input, OutputType *output,
-    const QwenFusionOp::Param &param, AccDataErrorCode &workerErr)
-{
+void QwenFusionOp::RunTask(const InputType *input, OutputType *output, const QwenFusionOp::Param &param,
+                           AccDataErrorCode &workerErr) {
     if constexpr (InLayout == TensorLayout::NHWC) {
-        KernelNHWC<InputType, OutputType>(input, output, param);
-        workerErr = AccDataErrorCode::H_OK;
+        workerErr = KernelNHWC<InputType, OutputType>(input, output, param);
     } else {
         ACCDATA_ERROR("Unsupported result layout " << InLayout);
         workerErr = AccDataErrorCode::H_FUSIONOP_ERROR;
     }
-    return;
 }
 
-int QwenFusionOp::PrecomputeCoeffs(int inSize, int outSize, int **boundsPtr, double **coeffsPtr)
-{
-    double filterScale; // scale to find surround pixel in origin image
-    double scale; // scale to find center pixel in origin image
+int QwenFusionOp::PrecomputeCoeffs(int inSize, int outSize, int **boundsPtr, double **coeffsPtr) {
+    double filterScale;  // scale to find surround pixel in origin image
+    double scale;        // scale to find center pixel in origin image
     filterScale = scale = static_cast<double>(inSize) / outSize;
     if (ACCDATA_UNLIKELY(filterScale < 1.0)) {
         filterScale = 1.0;
@@ -254,8 +235,14 @@ int QwenFusionOp::PrecomputeCoeffs(int inSize, int outSize, int **boundsPtr, dou
         return 0;
     }
 
-    auto coeffs = (double *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(outSize * coeffSize, sizeof(double)));
-    auto bounds = (int *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(outSize * BOUND_SIZE, sizeof(int)));
+    auto coeffs =
+        static_cast<double *>(aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(outSize * coeffSize, sizeof(double))));
+    auto bounds = static_cast<int *>(aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(outSize * BOUND_SIZE, sizeof(int))));
+    if (coeffs == nullptr || bounds == nullptr) {
+        free(coeffs);
+        free(bounds);
+        return 0;
+    }
 
     auto ss = 1.0 / filterScale;
     for (auto i = 0; i < outSize; i++) {
@@ -302,18 +289,17 @@ int QwenFusionOp::PrecomputeCoeffs(int inSize, int outSize, int **boundsPtr, dou
  * @param output Pointer to the output data.
  * @param param Qwen Parameters
  * @param resizeCoeffs Precomputed coefficients for resizing.
-*/
+ */
 template <typename InputType, typename OutputType>
 void QwenFusionOp::KernelNHWCHorizontal(const InputType *input, OutputType *output, const QwenFusionOp::Param &param,
-    resizeKernelCoeffs& resizeCoeffs)
-{
+                                        resizeKernelCoeffs &resizeCoeffs) {
     double *coeffsX = resizeCoeffs.coeffsX;
     int *boundsX = resizeCoeffs.boundsX;
     // First used row in the source image
     auto yStart = resizeCoeffs.boundsY[param.begin * BOUND_SIZE];
     // Last used row in the source image
-    auto yEnd = resizeCoeffs.boundsY[param.end * BOUND_SIZE - BOUND_SIZE] +
-        resizeCoeffs.boundsY[param.end * BOUND_SIZE - 1];
+    auto yEnd =
+        resizeCoeffs.boundsY[param.end * BOUND_SIZE - BOUND_SIZE] + resizeCoeffs.boundsY[param.end * BOUND_SIZE - 1];
     auto coeffSizeX = resizeCoeffs.coeffSizeX;
     auto intCoeffsX = reinterpret_cast<long *>(coeffsX);
 
@@ -352,14 +338,13 @@ void QwenFusionOp::KernelNHWCHorizontal(const InputType *input, OutputType *outp
  */
 template <typename InputType, typename OutputType>
 void QwenFusionOp::KernelNHWCVertical(const InputType *input, OutputType *output, const QwenFusionOp::Param &param,
-    resizeKernelCoeffs& resizeCoeffs)
-{
-    auto resized_row = (OutputType *)aligned_alloc(ACCDATA_ALIGN_SIZE,
-        AlignUp(param.resizeW * RGB_CHANNELS, sizeof(OutputType)));
+                                      resizeKernelCoeffs &resizeCoeffs) {
+    auto resized_row =
+        (OutputType *)aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp(param.resizeW * RGB_CHANNELS, sizeof(OutputType)));
     int64_t hdim[RGB_CHANNELS] = {mQwenArgs.PatchSize(), mQwenArgs.MergeSize(),
-        param.resizeH / (mQwenArgs.MergeSize() * mQwenArgs.PatchSize())};
+                                  param.resizeH / (mQwenArgs.MergeSize() * mQwenArgs.PatchSize())};
     int64_t wdim[RGB_CHANNELS] = {mQwenArgs.PatchSize(), mQwenArgs.MergeSize(),
-        param.resizeW / (mQwenArgs.MergeSize() * mQwenArgs.PatchSize())};
+                                  param.resizeW / (mQwenArgs.MergeSize() * mQwenArgs.PatchSize())};
     int64_t tps = mQwenArgs.TemporalPatchSize();
     Tranpose quickTranspose(hdim, wdim, tps);
     int *boundsY = resizeCoeffs.boundsY;
@@ -388,55 +373,71 @@ void QwenFusionOp::KernelNHWCVertical(const InputType *input, OutputType *output
             auto mean = mNormalizeArgs.Mean();
             auto scale = mNormalizeArgs.Scale();
             resized_row[RGB_CHANNEL_RED * param.resizeW + xx] =
-                    ((OutputType)(Clip8(t0) * mul) - mean[RGB_CHANNEL_RED]) * scale[RGB_CHANNEL_RED];
+                ((OutputType)(Clip8(t0) * mul) - mean[RGB_CHANNEL_RED]) * scale[RGB_CHANNEL_RED];
             resized_row[RGB_CHANNEL_GREEN * param.resizeW + xx] =
-                    ((OutputType)(Clip8(t1) * mul) - mean[RGB_CHANNEL_GREEN]) * scale[RGB_CHANNEL_GREEN];
+                ((OutputType)(Clip8(t1) * mul) - mean[RGB_CHANNEL_GREEN]) * scale[RGB_CHANNEL_GREEN];
             resized_row[RGB_CHANNEL_BLUE * param.resizeW + xx] =
-                    ((OutputType)(Clip8(t2) * mul) - mean[RGB_CHANNEL_BLUE]) * scale[RGB_CHANNEL_BLUE];
+                ((OutputType)(Clip8(t2) * mul) - mean[RGB_CHANNEL_BLUE]) * scale[RGB_CHANNEL_BLUE];
         }
 
-        quickTranspose.Apply(resized_row + RGB_CHANNEL_RED * param.resizeW,
-            output, RGB_CHANNEL_RED, yy, hdim, wdim, tps);
-        quickTranspose.Apply(resized_row + RGB_CHANNEL_GREEN * param.resizeW,
-            output, RGB_CHANNEL_GREEN, yy, hdim, wdim, tps);
-        quickTranspose.Apply(resized_row + RGB_CHANNEL_BLUE * param.resizeW,
-            output, RGB_CHANNEL_BLUE, yy, hdim, wdim, tps);
+        quickTranspose.Apply(resized_row + RGB_CHANNEL_RED * param.resizeW, output, RGB_CHANNEL_RED, yy, hdim, wdim,
+                             tps);
+        quickTranspose.Apply(resized_row + RGB_CHANNEL_GREEN * param.resizeW, output, RGB_CHANNEL_GREEN, yy, hdim, wdim,
+                             tps);
+        quickTranspose.Apply(resized_row + RGB_CHANNEL_BLUE * param.resizeW, output, RGB_CHANNEL_BLUE, yy, hdim, wdim,
+                             tps);
     }
 
     free(resized_row);
 }
 
 template <typename InputType, typename OutputType>
-void QwenFusionOp::KernelNHWC(const InputType *input, OutputType *output, const QwenFusionOp::Param &param)
-{
+AccDataErrorCode QwenFusionOp::KernelNHWC(const InputType *input, OutputType *output,
+                                          const QwenFusionOp::Param &param) {
     ACCDATA_DEBUG("Running KernelNHWC2Pass");
     TRACE_BEGIN(FusionComputeOpt)
-    resizeKernelCoeffs resizeCoeffs;
+    resizeKernelCoeffs resizeCoeffs{};
+    const auto releaseCoefficients = [&resizeCoeffs]() {
+        free(resizeCoeffs.boundsX);
+        free(resizeCoeffs.boundsY);
+        free(resizeCoeffs.coeffsX);
+        free(resizeCoeffs.coeffsY);
+    };
 
-    resizeCoeffs.coeffSizeX = PrecomputeCoeffs(param.width, param.resizeW,
-        &resizeCoeffs.boundsX, &resizeCoeffs.coeffsX);
+    resizeCoeffs.coeffSizeX =
+        PrecomputeCoeffs(param.width, param.resizeW, &resizeCoeffs.boundsX, &resizeCoeffs.coeffsX);
+    resizeCoeffs.coeffSizeY =
+        PrecomputeCoeffs(param.height, param.resizeH, &resizeCoeffs.boundsY, &resizeCoeffs.coeffsY);
+    if (resizeCoeffs.coeffSizeX == 0 || resizeCoeffs.coeffSizeY == 0) {
+        ACCDATA_ERROR("Failed to precompute resize coefficients.");
+        releaseCoefficients();
+        TRACE_END(FusionComputeOpt)
+        return AccDataErrorCode::H_FUSIONOP_ERROR;
+    }
     NormalizeCoeffs(param.resizeW, resizeCoeffs.coeffSizeX, resizeCoeffs.coeffsX);
-    resizeCoeffs.coeffSizeY = PrecomputeCoeffs(param.height, param.resizeH,
-        &resizeCoeffs.boundsY, &resizeCoeffs.coeffsY);
     NormalizeCoeffs(param.resizeH, resizeCoeffs.coeffSizeY, resizeCoeffs.coeffsY);
     // First used row in the source image
     auto yStart = resizeCoeffs.boundsY[param.begin * BOUND_SIZE];
     // Last used row in the source image
-    auto yEnd = resizeCoeffs.boundsY[param.end * BOUND_SIZE - BOUND_SIZE] +
-        resizeCoeffs.boundsY[param.end * BOUND_SIZE - 1];
-    auto tmp_output = (InputType *)aligned_alloc(ACCDATA_ALIGN_SIZE,
-        AlignUp((yEnd - yStart) * param.resizeW * RGB_CHANNELS, sizeof(InputType)));
+    auto yEnd =
+        resizeCoeffs.boundsY[param.end * BOUND_SIZE - BOUND_SIZE] + resizeCoeffs.boundsY[param.end * BOUND_SIZE - 1];
+    auto tmp_output = static_cast<InputType *>(
+        aligned_alloc(ACCDATA_ALIGN_SIZE, AlignUp((yEnd - yStart) * param.resizeW * RGB_CHANNELS, sizeof(InputType))));
+    if (tmp_output == nullptr) {
+        ACCDATA_ERROR("Failed to allocate intermediate resize output.");
+        releaseCoefficients();
+        TRACE_END(FusionComputeOpt)
+        return AccDataErrorCode::H_FUSIONOP_ERROR;
+    }
 
     KernelNHWCHorizontal(input, tmp_output, param, resizeCoeffs);
     KernelNHWCVertical(tmp_output, output, param, resizeCoeffs);
 
-    free(resizeCoeffs.boundsX);
-    free(resizeCoeffs.boundsY);
-    free(resizeCoeffs.coeffsX);
-    free(resizeCoeffs.coeffsY);
+    releaseCoefficients();
     free(tmp_output);
-    
+
     TRACE_END(FusionComputeOpt)
+    return AccDataErrorCode::H_OK;
 }
 ACCDATA_REGISTER_FUSION_OPERATOR(QwenFusionOp, QwenFusionOp);
 

@@ -1,37 +1,32 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-14 11:00:00
  * @LastEditors: dev
  * @LastEditTime: 2025-2-14 11:00:00
  */
-#include <string>
-#include <sstream>
-
 #include <pybind11/pybind11.h>
 #include <pybind11/pytypes.h>
 #include <pybind11/stl.h>
 
+#include <sstream>
+#include <string>
+
+#include "accdata_error_code.h"
+#include "accdata_op_spec.h"
 #include "accdata_pipeline.h"
 #include "accdata_tensor.h"
 #include "logger.h"
-#include "accdata_op_spec.h"
-#include "accdata_error_code.h"
 
 namespace acclib {
 namespace accdata {
@@ -40,8 +35,7 @@ namespace py = pybind11;
 using namespace pybind11::literals;
 
 AccDataErrorCode IsContiguousBuffer(ssize_t itemSize, const std::vector<ssize_t>& shape,
-    const std::vector<ssize_t>& strides)
-{
+                                    const std::vector<ssize_t>& strides) {
     if (shape.size() == 0 || shape.size() != strides.size()) {
         return AccDataErrorCode::H_TENSOR_ERROR;
     }
@@ -54,8 +48,7 @@ AccDataErrorCode IsContiguousBuffer(ssize_t itemSize, const std::vector<ssize_t>
     return AccDataErrorCode::H_OK;
 }
 
-TensorDataType ParseDataType(const std::string& format)
-{
+TensorDataType ParseDataType(const std::string& format) {
     char letter;
     int number = -1;
     uint64_t minFormatSize = 1;
@@ -68,7 +61,7 @@ TensorDataType ParseDataType(const std::string& format)
         if (format.size() > maxFormatSize) {
             try {
                 number = std::stoi(format.substr(maxFormatSize));
-            } catch(...) {
+            } catch (...) {
                 letter = '?';
             }
         }
@@ -89,8 +82,7 @@ TensorDataType ParseDataType(const std::string& format)
     return TensorDataType::LAST;
 }
 
-std::string EncodeDataType(TensorDataType type)
-{
+std::string EncodeDataType(TensorDataType type) {
     switch (type) {
         case TensorDataType::UINT8:
             return "=b";
@@ -103,8 +95,7 @@ std::string EncodeDataType(TensorDataType type)
 }
 
 template <bool SHARE>
-static AccDataErrorCode CopyExternalBuffer(AccDataTensor& inTensor, const py::buffer& b)
-{
+static AccDataErrorCode CopyExternalBuffer(AccDataTensor& inTensor, const py::buffer& b) {
     auto errCode = AccDataErrorCode::H_OK;
     py::buffer_info info = b.request();
 
@@ -138,8 +129,7 @@ static AccDataErrorCode CopyExternalBuffer(AccDataTensor& inTensor, const py::bu
 }
 
 template <bool SHARE>
-static AccDataErrorCode CopyExternalStr(AccDataTensor& inTensor, const py::str& s)
-{
+static AccDataErrorCode CopyExternalStr(AccDataTensor& inTensor, const py::str& s) {
     std::string ss = s.cast<std::string>();
     TensorShape shape({ss.size()});
 
@@ -154,8 +144,7 @@ static AccDataErrorCode CopyExternalStr(AccDataTensor& inTensor, const py::str& 
 
 template <bool SHARE>
 static void CopyExternalData(AccDataTensor& inTensor, const py::object& object,
-                             TensorLayout layout = TensorLayout::PLAIN)
-{
+                             TensorLayout layout = TensorLayout::PLAIN) {
     std::ostringstream oss;
     if (py::isinstance<py::buffer>(object)) {
         auto errCode = CopyExternalBuffer<SHARE>(inTensor, object.cast<py::buffer>());
@@ -176,8 +165,7 @@ static void CopyExternalData(AccDataTensor& inTensor, const py::object& object,
 }
 
 static AccDataErrorCode ShareTorchData(AccDataTensor& inTensor, const py::buffer& b, const std::vector<size_t>& tShape,
-    TensorLayout layout, TensorDataType dtype)
-{
+                                       TensorLayout layout, TensorDataType dtype) {
     py::buffer_info info = b.request();
     py::buffer* tmp = new (std::nothrow) py::buffer(b);
     if (tmp == nullptr) {
@@ -192,8 +180,7 @@ static AccDataErrorCode ShareTorchData(AccDataTensor& inTensor, const py::buffer
     return inTensor.ShareData(std::shared_ptr<void>(info.ptr, deleter), tShape, dtype);
 }
 
-static std::string GetDataNodeName(const py::object& object)
-{
+static std::string GetDataNodeName(const py::object& object) {
     if (py::isinstance<py::str>(object)) {
         return object.cast<std::string>();
     } else if (py::hasattr(object, "name")) {
@@ -203,13 +190,12 @@ static std::string GetDataNodeName(const py::object& object)
     }
 }
 
-static void ExposeOpSpec(py::module& m)
-{
-#define ADD_ARG(T)                                                                  \
-    [](AccDataOpSpec* spec, const std::string& name, T value, bool overwrite)->AccDataOpSpec& {   \
-        spec->AddArg(name, value, overwrite);                                       \
-        return *spec;                                                               \
-    },                                                                              \
+static void ExposeOpSpec(py::module& m) {
+#define ADD_ARG(T)                                                                                \
+    [](AccDataOpSpec* spec, const std::string& name, T value, bool overwrite) -> AccDataOpSpec& { \
+        spec->AddArg(name, value, overwrite);                                                     \
+        return *spec;                                                                             \
+    },                                                                                            \
         "name"_a, "value"_a, "overwrite"_a = true
 
 #define DEF_ADD_ARG(T) .def("AddArg", ADD_ARG(T), policy).def("AddArg", ADD_ARG(std::vector<T>), policy)
@@ -217,36 +203,35 @@ static void ExposeOpSpec(py::module& m)
     constexpr auto policy = py::return_value_policy::reference_internal;
     py::class_<AccDataOpSpec, std::shared_ptr<AccDataOpSpec>>(m, "OpSpec")
         .def("AddInput", &AccDataOpSpec::AddInput, "name"_a, "device"_a = "cpu", policy)
-        .def("AddOutput", &AccDataOpSpec::AddOutput, "name"_a, "device"_a = "cpu", policy)
-            DEF_ADD_ARG(bool) DEF_ADD_ARG(int64_t) DEF_ADD_ARG(float) DEF_ADD_ARG(std::string);
+        .def("AddOutput", &AccDataOpSpec::AddOutput, "name"_a, "device"_a = "cpu", policy) DEF_ADD_ARG(bool)
+            DEF_ADD_ARG(int64_t) DEF_ADD_ARG(float) DEF_ADD_ARG(std::string);
     m.def("new_op", &AccDataOpSpec::Create, "name"_a, "Create a new AccDataPipeline instance");
 
 #undef DEF_ADD_ARG
 #undef ADD_ARG
 }
 
-static void ExposePipeline(py::module& m)
-{
+static void ExposePipeline(py::module& m) {
     auto run = [](AccDataPipeline& p, std::unordered_map<std::string, std::shared_ptr<AccDataTensorList>> inputs,
-        bool copy) {
+                  bool copy) {
         std::vector<std::shared_ptr<AccDataTensorList>> opOutputs;
         auto errCode = p.Run(inputs, opOutputs, copy);
         if (errCode != AccDataErrorCode::H_OK) {
             throw std::runtime_error("Pipeline run failed with error code: " +
-                std::to_string(static_cast<int>(errCode)));
+                                     std::to_string(static_cast<int>(errCode)));
             return py::tuple();
         }
         py::tuple outs(opOutputs.size());
-        for (uint64_t i = 0 ; i < opOutputs.size() ; ++i) {
+        for (uint64_t i = 0; i < opOutputs.size(); ++i) {
             outs[i] = opOutputs[i];
         }
         return outs;
     };
 
     auto build = [](AccDataPipeline* pipe, const std::vector<std::shared_ptr<AccDataOpSpec>>& specs,
-        const std::vector<py::object>& outputs) {
+                    const std::vector<py::object>& outputs) {
         std::vector<std::string> outputVec;
-        for (auto &elm : outputs) {
+        for (auto& elm : outputs) {
             outputVec.push_back(GetDataNodeName(elm));
         }
         return pipe->Build(specs, outputVec);
@@ -258,8 +243,7 @@ static void ExposePipeline(py::module& m)
     m.def("new_instance", &AccDataPipeline::Create, "Create a new AccDataPipeline instance");
 }
 
-static void ExposeTypes(py::module& m)
-{
+static void ExposeTypes(py::module& m) {
     py::module typesModule = m.def_submodule("types");
     typesModule.doc() = "Datatypes and options used by AccData";
 
@@ -278,8 +262,7 @@ static void ExposeTypes(py::module& m)
         .export_values();
 }
 
-py::list PyTensorShape(const AccDataTensor& t)
-{
+py::list PyTensorShape(const AccDataTensor& t) {
     py::list shape;
     auto tShape = t.Shape();
 
@@ -289,8 +272,7 @@ py::list PyTensorShape(const AccDataTensor& t)
     return shape;
 }
 
-static void ExposeTensor(py::module& m)
-{
+static void ExposeTensor(py::module& m) {
     auto rawDataPtr = [](AccDataTensor& inTensor) {
         return py::reinterpret_borrow<py::object>(PyLong_FromVoidPtr(inTensor.RawDataPtr().get()));
     };
@@ -307,8 +289,8 @@ static void ExposeTensor(py::module& m)
             tmpStride[numDims - 1 - i] = typeSize * stride;
             stride *= shape[numDims - 1 - i];
         }
-        return py::buffer_info(inTensor.RawDataPtr().get(), typeSize, EncodeDataType(inTensor.DataType()),
-                               numDims, tmpShape, tmpStride);
+        return py::buffer_info(inTensor.RawDataPtr().get(), typeSize, EncodeDataType(inTensor.DataType()), numDims,
+                               tmpShape, tmpStride);
     };
 
     py::class_<AccDataTensor, std::shared_ptr<AccDataTensor>>(m, "Tensor", py::buffer_protocol())
@@ -322,8 +304,7 @@ static void ExposeTensor(py::module& m)
         .def("Shape", &PyTensorShape);
 }
 
-static void ExposeTensorList(py::module& m)
-{
+static void ExposeTensorList(py::module& m) {
     constexpr auto policy = py::return_value_policy::reference_internal;
     py::class_<AccDataTensorList, std::shared_ptr<AccDataTensorList>>(m, "TensorList")
         .def("__len__", &AccDataTensorList::NumTensors)
@@ -331,8 +312,7 @@ static void ExposeTensorList(py::module& m)
     m.def("new_tensorlist", &AccDataTensorList::Create, "batchSize"_a, "Create a new AccDataTensorList instance");
 }
 
-static void ExposeErrorCode(py::module& m)
-{
+static void ExposeErrorCode(py::module& m) {
     py::enum_<AccDataErrorCode>(m, "ErrorCode")
         .value("H_OK", AccDataErrorCode::H_OK, "H_OK")
         .value("H_COMMON_ERROR", AccDataErrorCode::H_COMMON_ERROR, "H_COMMON_ERROR")
@@ -352,8 +332,7 @@ static void ExposeErrorCode(py::module& m)
         .export_values();
 }
 
-PYBIND11_MODULE(backend, m)
-{
+PYBIND11_MODULE(backend, m) {
     m.doc() = R"pbdoc(Python bindings for the C++ layer of acc_data)pbdoc";
     m.def("SetLogLevel", &Logger::SetLogLevelStr, "level"_a = "info",
           "Set log level for the underlying C++ layer. Optional levels are debug|info|warn|error");
@@ -366,5 +345,5 @@ PYBIND11_MODULE(backend, m)
     ExposeErrorCode(m);
 }
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

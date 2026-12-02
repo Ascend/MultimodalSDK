@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Normalize op on cpu.
  * Author: ACC SDK
  * Create: 2025
@@ -22,18 +17,17 @@
 
 #include "acc/core/framework/CPUAccelerator.h"
 #include "acc/core/framework/Pipeline.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/utils/ErrorCodeUtils.h"
-#include "accdata_tensor.h"
+#include "acc/utils/LogImpl.h"
 #include "accdata_op_spec.h"
+#include "accdata_tensor.h"
 
 using namespace acclib::accdata;
 namespace {
 constexpr size_t NORMALIZE_THREAD_NUM = 1;
-} // namespace
+}  // namespace
 namespace Acc {
-ErrorCode CPUAccelerator::Normalize(NormalizeContext& opCtx)
-{
+ErrorCode CPUAccelerator::Normalize(NormalizeContext& opCtx) {
     Pipeline pipeline(NORMALIZE_THREAD_NUM);
     auto externalInput = AccDataOpSpec::Create("ExternalSource");
     if (!externalInput) {
@@ -69,4 +63,4 @@ ErrorCode CPUAccelerator::Normalize(NormalizeContext& opCtx)
     Tensor& output = opCtx.outputTensorRefs[0].get();
     return pipeline.Run(inputs, output, false);
 }
-} // namespace Acc
+}  // namespace Acc

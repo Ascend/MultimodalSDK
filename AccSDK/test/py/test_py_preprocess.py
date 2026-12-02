@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: UTF-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """
 Description: Python unit tests for QwenFusion Preprocess
 Author: ACC SDK
@@ -23,8 +17,7 @@ History: NA
 """
 
 import sys
-import ctypes
-from accsdk_pytest import BaseTestCase
+from accsdk_pytest import BaseTestCase, FakeArray, create_image_buffer
 import acc
 
 DEFAULT_WIDTH = 64
@@ -40,32 +33,10 @@ MAX_PIXELS = 28 * 28 * 1280
 
 
 def create_buffer_ptr(width=DEFAULT_WIDTH, height=DEFAULT_HEIGHT, channels=DEFAULT_CHANNEL):
-    total_size = width * height * channels
-    buf = bytearray((i % 256 for i in range(total_size)))
-    return buf
-
-
-class FakeArray:
-    """Simulate a numpy array with __array_interface__"""
-
-    def __init__(self, buf, shape, typestr):
-        if isinstance(buf, (bytes, bytearray, memoryview)):
-            addr = ctypes.addressof(ctypes.c_char.from_buffer(buf))
-        elif isinstance(buf, int):
-            addr = buf
-        else:
-            addr = 0
-        self._buf = buf
-        self.__array_interface__ = {
-            "version": 3,
-            "data": (addr, False),
-            "shape": shape,
-            "typestr": typestr,
-        }
+    return create_image_buffer(width, height, channels)
 
 
 class TestQwenPreprocess(BaseTestCase):
-
     def test_empty_input_should_fail(self):
         with self.assertRaisesRegex(RuntimeError, "Images is empty"):
             acc.Qwen2VLProcessor.Preprocess([], MEAN, STD, DEFAULT_WIDTH, DEFAULT_HEIGHT)

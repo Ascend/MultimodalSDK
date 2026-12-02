@@ -1,28 +1,23 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description:
  * Author: Dev
  * Create: 2025-03-29
  */
 
+#include <gtest/gtest.h>
+
 #include <random>
 #include <sstream>
-
-#include <gtest/gtest.h>
 
 #include "operator/math/normalize.h"
 
@@ -30,14 +25,13 @@ namespace {
 using namespace acclib::accdata;
 
 constexpr int PARAM_SCALE = 0;
-constexpr int PARAM_ORIGIN_SIZE =  1;
+constexpr int PARAM_ORIGIN_SIZE = 1;
 constexpr int PARAM_TENSOR_LAYOUT = 2;
 
 class BaseTestNormalize {
 public:
-    template<typename T>
-    void GenerateTensorData(size_t size, std::vector<T> &data)
-    {
+    template <typename T>
+    void GenerateTensorData(size_t size, std::vector<T> &data) {
         int lowerLimit = 0;
         int upperLimit = 255;
         std::random_device rd;
@@ -49,8 +43,7 @@ public:
         }
     }
 
-    void PrepareOpSpec(bool withOutput = true)
-    {
+    void PrepareOpSpec(bool withOutput = true) {
         opSpec = new OpSpec("testOpSpec");
         opSpec->AddArg<std::vector<float>>("mean", {0.458f, 0.458f, 0.458f});
         opSpec->AddArg<std::vector<float>>("stddev", {0.229f, 0.229f, 0.229f});
@@ -60,9 +53,8 @@ public:
         }
     }
 
-    template<typename T>
-    void PrepareWorkSpace(bool genData = true, bool validLayout = true)
-    {
+    template <typename T>
+    void PrepareWorkSpace(bool genData = true, bool validLayout = true) {
         size_t tensorSize = 3 * originImageSize.first * originImageSize.second;
         std::vector<T> data(tensorSize);
         if (genData) {
@@ -89,16 +81,16 @@ public:
 
     OpSpec *opSpec = nullptr;
     Workspace *workspace = nullptr;
-    float scale {1.0f};
+    float scale{1.0f};
     std::pair<int64_t, int64_t> originImageSize = std::make_pair(1080, 1920);
     TensorLayout tensorLayout = TensorLayout::NCHW;
 };
 
-class ParamTestNormalize : public ::testing::TestWithParam<std::tuple<float, std::pair<int64_t, int64_t>,
-        TensorLayout>>, public BaseTestNormalize {
+class ParamTestNormalize
+    : public ::testing::TestWithParam<std::tuple<float, std::pair<int64_t, int64_t>, TensorLayout>>,
+      public BaseTestNormalize {
 public:
-    void SetUp()
-    {
+    void SetUp() {
         scale = std::get<PARAM_SCALE>(GetParam());
         originImageSize = std::get<PARAM_ORIGIN_SIZE>(GetParam());
         tensorLayout = std::get<PARAM_TENSOR_LAYOUT>(GetParam());
@@ -106,40 +98,34 @@ public:
         PrepareWorkSpace<float>();
     }
 
-    void TearDown()
-    {
+    void TearDown() {
         workspace->Clear();
-        OpSpec* opSpecDeleter = opSpec;
+        OpSpec *opSpecDeleter = opSpec;
         delete opSpecDeleter;
-        Workspace* workspaceDeleter = workspace;
+        Workspace *workspaceDeleter = workspace;
         delete workspaceDeleter;
         opSpec = nullptr;
         workspace = nullptr;
     }
 };
 
-INSTANTIATE_TEST_SUITE_P(
-    TestNormalizeCases,
-    ParamTestNormalize,
-    ::testing::Values(
-        // scale originSize tensorLayout
-        std::make_tuple(1.0f, std::make_pair(1080, 1920), TensorLayout::NCHW),
-        std::make_tuple(0.5f, std::make_pair(1080, 1920), TensorLayout::NCHW),
-        std::make_tuple(1.0f, std::make_pair(1080, 1920), TensorLayout::NHWC),
-        std::make_tuple(0.5f, std::make_pair(1080, 1920), TensorLayout::NHWC)
-        ),
-    [](const testing::TestParamInfo<ParamTestNormalize::ParamType>& info) {
-        float scale = std::get<PARAM_SCALE>(info.param);
-        auto strScale = (scale == 1.0 ? "notScaled" : "scaled");
-        auto tensorLayout = std::get<PARAM_TENSOR_LAYOUT>(info.param);
-        std::ostringstream oss;
-        oss << "layout_" << tensorLayout << "_" << strScale;
-        return oss.str();
-    }
-);
+INSTANTIATE_TEST_SUITE_P(TestNormalizeCases, ParamTestNormalize,
+                         ::testing::Values(
+                             // scale originSize tensorLayout
+                             std::make_tuple(1.0f, std::make_pair(1080, 1920), TensorLayout::NCHW),
+                             std::make_tuple(0.5f, std::make_pair(1080, 1920), TensorLayout::NCHW),
+                             std::make_tuple(1.0f, std::make_pair(1080, 1920), TensorLayout::NHWC),
+                             std::make_tuple(0.5f, std::make_pair(1080, 1920), TensorLayout::NHWC)),
+                         [](const testing::TestParamInfo<ParamTestNormalize::ParamType> &info) {
+                             float scale = std::get<PARAM_SCALE>(info.param);
+                             auto strScale = (scale == 1.0 ? "notScaled" : "scaled");
+                             auto tensorLayout = std::get<PARAM_TENSOR_LAYOUT>(info.param);
+                             std::ostringstream oss;
+                             oss << "layout_" << tensorLayout << "_" << strScale;
+                             return oss.str();
+                         });
 
-TEST_P(ParamTestNormalize, TestRunSuccess)
-{
+TEST_P(ParamTestNormalize, TestRunSuccess) {
     Normalize normalize(*opSpec);
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_OK);
     auto errCode = AccDataErrorCode::H_OK;
@@ -150,22 +136,20 @@ TEST_P(ParamTestNormalize, TestRunSuccess)
 
 class TestNormalize : public ::testing::Test, public BaseTestNormalize {
 public:
-    void SetUp()
-    {
+    void SetUp() {
         buffer.str(std::string());  // clears the buffer.
         sbuf = std::cout.rdbuf();
         std::cout.rdbuf(buffer.rdbuf());
     }
 
-    void TearDown()
-    {
+    void TearDown() {
         workspace->Clear();
         std::cout.rdbuf(sbuf);
         std::cout << buffer.str() << std::endl;
 
-        OpSpec* opSpecDeleter = opSpec;
+        OpSpec *opSpecDeleter = opSpec;
         delete opSpecDeleter;
-        Workspace* workspaceDeleter = workspace;
+        Workspace *workspaceDeleter = workspace;
         delete workspaceDeleter;
         opSpec = nullptr;
         workspace = nullptr;
@@ -175,7 +159,7 @@ public:
     std::streambuf *sbuf;
 };
 
-TEST_F(TestNormalize, TestRunOpSpecOutputError) // opSpec NumOutput与workspace NumOutput不一致
+TEST_F(TestNormalize, TestRunOpSpecOutputError)  // opSpec NumOutput与workspace NumOutput不一致
 {
     PrepareOpSpec(false);
     PrepareWorkSpace<float>(false);
@@ -183,7 +167,7 @@ TEST_F(TestNormalize, TestRunOpSpecOutputError) // opSpec NumOutput与workspace 
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_SINGLEOP_ERROR);
 }
 
-TEST_F(TestNormalize, TestRunInputTypeError) // 输入数据类型非FP32
+TEST_F(TestNormalize, TestRunInputTypeError)  // 输入数据类型非FP32
 {
     PrepareOpSpec();
     PrepareWorkSpace<uint8_t>();
@@ -191,7 +175,7 @@ TEST_F(TestNormalize, TestRunInputTypeError) // 输入数据类型非FP32
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_SINGLEOP_ERROR);
 }
 
-TEST_F(TestNormalize, TestRunLayoutError) // layout非法
+TEST_F(TestNormalize, TestRunLayoutError)  // layout非法
 {
     PrepareOpSpec();
     PrepareWorkSpace<float>(true, false);
@@ -199,7 +183,7 @@ TEST_F(TestNormalize, TestRunLayoutError) // layout非法
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunMeanDimError) // mean维度与channel数不一致.channel=3
+TEST_F(TestNormalize, TestRunMeanDimError)  // mean维度与channel数不一致.channel=3
 {
     PrepareOpSpec();
     opSpec->AddArg<std::vector<float>>("mean", {0.458f, 0.458f});
@@ -208,7 +192,7 @@ TEST_F(TestNormalize, TestRunMeanDimError) // mean维度与channel数不一致.c
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunStddevDimError) // stddev维度与channel数不一致.channel=3
+TEST_F(TestNormalize, TestRunStddevDimError)  // stddev维度与channel数不一致.channel=3
 {
     PrepareOpSpec();
     opSpec->AddArg<std::vector<float>>("stddev", {0.229f, 0.229f});
@@ -217,8 +201,7 @@ TEST_F(TestNormalize, TestRunStddevDimError) // stddev维度与channel数不一�
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithoutMean)
-{
+TEST_F(TestNormalize, TestRunWithoutMean) {
     auto operatorSpec = std::make_shared<OpSpec>("testOpSpec");
     operatorSpec->AddArg<std::vector<float>>("stddev", {0.501f, 0.501f, 0.501f});
     operatorSpec->AddArg<float>("scale", scale);
@@ -229,8 +212,7 @@ TEST_F(TestNormalize, TestRunWithoutMean)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestNormalize, TestRunWithoutStddev)
-{
+TEST_F(TestNormalize, TestRunWithoutStddev) {
     auto operatorSpec = std::make_shared<OpSpec>("testOpSpec");
     operatorSpec->AddArg<std::vector<float>>("mean", {0.354f, 0.354f, 0.354f});
     operatorSpec->AddArg<float>("scale", scale);
@@ -241,8 +223,7 @@ TEST_F(TestNormalize, TestRunWithoutStddev)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_OPERATOR_ERROR);
 }
 
-TEST_F(TestNormalize, TestRunWithoutScale)
-{
+TEST_F(TestNormalize, TestRunWithoutScale) {
     auto operatorSpec = std::make_shared<OpSpec>("testOpSpec");
     operatorSpec->AddArg<std::vector<float>>("mean", {0.354f, 0.354f, 0.354f});
     operatorSpec->AddArg<std::vector<float>>("stddev", {0.501f, 0.501f, 0.501f});
@@ -253,8 +234,7 @@ TEST_F(TestNormalize, TestRunWithoutScale)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestNormalize, TestRunWithStddevZero)
-{
+TEST_F(TestNormalize, TestRunWithStddevZero) {
     auto operatorSpec = std::make_shared<OpSpec>("testOpSpec");
     operatorSpec->AddArg<std::vector<float>>("mean", {0.354f, 0.354f, 0.354f});
     operatorSpec->AddArg<std::vector<float>>("stddev", {0.0f, 0.0f, 0.0f});
@@ -265,8 +245,7 @@ TEST_F(TestNormalize, TestRunWithStddevZero)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithNegativeStddev)
-{
+TEST_F(TestNormalize, TestRunWithNegativeStddev) {
     auto operatorSpec = std::make_shared<OpSpec>("testOpSpec");
     operatorSpec->AddArg<std::vector<float>>("mean", {0.354f, 0.354f, 0.354f});
     operatorSpec->AddArg<std::vector<float>>("stddev", {-3.2f, -3.2f, -3.2f});
@@ -277,8 +256,7 @@ TEST_F(TestNormalize, TestRunWithNegativeStddev)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithNoTensorList)
-{
+TEST_F(TestNormalize, TestRunWithNoTensorList) {
     PrepareOpSpec();
 
     auto mOutputTensor = std::make_shared<TensorList>(1);
@@ -291,8 +269,7 @@ TEST_F(TestNormalize, TestRunWithNoTensorList)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_PIPELINE_ERROR);
 }
 
-TEST_F(TestNormalize, TestRunWithEmptyTensorList)
-{
+TEST_F(TestNormalize, TestRunWithEmptyTensorList) {
     PrepareOpSpec();
 
     auto mInputTensor = std::make_shared<TensorList>();
@@ -307,8 +284,7 @@ TEST_F(TestNormalize, TestRunWithEmptyTensorList)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithDifferentLayoutTensor)
-{
+TEST_F(TestNormalize, TestRunWithDifferentLayoutTensor) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -335,8 +311,7 @@ TEST_F(TestNormalize, TestRunWithDifferentLayoutTensor)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithDifferentDataTypeTensor)
-{
+TEST_F(TestNormalize, TestRunWithDifferentDataTypeTensor) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -364,8 +339,7 @@ TEST_F(TestNormalize, TestRunWithDifferentDataTypeTensor)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithDifferentShapeTensor)
-{
+TEST_F(TestNormalize, TestRunWithDifferentShapeTensor) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -394,8 +368,7 @@ TEST_F(TestNormalize, TestRunWithDifferentShapeTensor)
 }
 
 // outputList Resize input.Shape int normalize so succeed
-TEST_F(TestNormalize, TestRunWithInputExceedOutputTensors)
-{
+TEST_F(TestNormalize, TestRunWithInputExceedOutputTensors) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -427,8 +400,7 @@ TEST_F(TestNormalize, TestRunWithInputExceedOutputTensors)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestNormalize, TestRunWithOutputExceedInputTensors)
-{
+TEST_F(TestNormalize, TestRunWithOutputExceedInputTensors) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -453,8 +425,7 @@ TEST_F(TestNormalize, TestRunWithOutputExceedInputTensors)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestNormalize, TestRunWithThreeDimsShape)
-{
+TEST_F(TestNormalize, TestRunWithThreeDimsShape) {
     int height = 1080;
     int width = 1920;
     int tensorListLength = 2;
@@ -479,7 +450,7 @@ TEST_F(TestNormalize, TestRunWithThreeDimsShape)
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_COMMON_INVALID_PARAM);
 }
 
-TEST_F(TestNormalize, TestRunWithInvalidChannel) // Single channel is invalid
+TEST_F(TestNormalize, TestRunWithInvalidChannel)  // Single channel is invalid
 {
     int height = 1080;
     int width = 1920;
@@ -504,4 +475,4 @@ TEST_F(TestNormalize, TestRunWithInvalidChannel) // Single channel is invalid
     Normalize normalize(*opSpec);
     EXPECT_EQ(normalize.Run(*workspace), AccDataErrorCode::H_TENSOR_ERROR);
 }
-}
+}  // namespace

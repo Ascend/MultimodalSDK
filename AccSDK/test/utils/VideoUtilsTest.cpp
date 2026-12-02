@@ -1,25 +1,21 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: video utils api test file.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 #include <gtest/gtest.h>
+
 #include "acc/ErrorCode.h"
 #define private public
 #include "acc/utils/VideoUtils.h"
@@ -40,16 +36,14 @@ constexpr int PROPORTIONAL_FACTOR = 100;
 constexpr int DURATION_TIME = 100;
 class VideoUtilsTest : public testing::Test {
 protected:
-    void SetUp() override
-    {
+    void SetUp() override {
         formatCtx = new AVFormatContext();
         formatCtx->nb_streams = 0;
         formatCtx->streams = nullptr;
         videoStream = new AVStream();
     }
 
-    void TearDown() override
-    {
+    void TearDown() override {
         if (formatCtx) {
             for (int i = 0; i < formatCtx->nb_streams; i++) {
                 delete formatCtx->streams[i];
@@ -65,17 +59,15 @@ protected:
     std::string validVideoPath = "../../data/videos/video_1min_30fps.mp4";
 };
 
-TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnInvalidIndex_WhenFormatCtxIsNull)
-{
+TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnInvalidIndex_WhenFormatCtxIsNull) {
     AVFormatContext* nullFormatCtx = nullptr;
     EXPECT_EQ(FindVideoStream(nullFormatCtx), INVALID_VIDEO_STREAM_INDEX);
 }
 
-TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnInvalidIndex_WhenNoVideoStream)
-{
+TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnInvalidIndex_WhenNoVideoStream) {
     int streamCount = 2;
     formatCtx->nb_streams = streamCount;
-    formatCtx->streams = new AVStream *[streamCount];
+    formatCtx->streams = new AVStream*[streamCount];
     for (int i = 0; i < streamCount; i++) {
         formatCtx->streams[i] = new AVStream();
         formatCtx->streams[i]->codecpar = new AVCodecParameters();
@@ -84,34 +76,31 @@ TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnInvalidIndex_WhenNoVideoStrea
     EXPECT_EQ(FindVideoStream(formatCtx), INVALID_VIDEO_STREAM_INDEX);
 }
 
-TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnVideoStreamIndex_WhenVideoStreamExists)
-{
+TEST_F(VideoUtilsTest, FindVideoStream_ShouldReturnVideoStreamIndex_WhenVideoStreamExists) {
     int streamCount = 3;
     formatCtx->nb_streams = streamCount;
-    formatCtx->streams = new AVStream *[streamCount];
+    formatCtx->streams = new AVStream*[streamCount];
     int videoStreamIdx = 1;
     for (int i = 0; i < streamCount; i++) {
         formatCtx->streams[i] = new AVStream();
         formatCtx->streams[i]->codecpar = new AVCodecParameters();
         if (i == videoStreamIdx) {
-            formatCtx->streams[i]->codecpar->codec_type = AVMEDIA_TYPE_VIDEO; // Video stream
+            formatCtx->streams[i]->codecpar->codec_type = AVMEDIA_TYPE_VIDEO;  // Video stream
         } else {
-            formatCtx->streams[i]->codecpar->codec_type = AVMEDIA_TYPE_AUDIO; // Non-video stream
+            formatCtx->streams[i]->codecpar->codec_type = AVMEDIA_TYPE_AUDIO;  // Non-video stream
         }
     }
     EXPECT_EQ(FindVideoStream(formatCtx), videoStreamIdx);
 }
 
-TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnInvalidParam_WhenVideoStreamIsNull)
-{
+TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnInvalidParam_WhenVideoStreamIsNull) {
     double originFps = 0.0;
     int64_t totalFrames = 0;
 
     EXPECT_EQ(GetFramesAndFPS(nullptr, originFps, totalFrames), ERR_INVALID_POINTER);
 }
 
-TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnSuccess_WhenFramesAndFpsAreValid)
-{
+TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnSuccess_WhenFramesAndFpsAreValid) {
     videoStream->nb_frames = TOTAL_FRAMES_NUM;
     videoStream->avg_frame_rate = av_d2q(FRAME_RATE, PROPORTIONAL_FACTOR);
 
@@ -125,8 +114,7 @@ TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnSuccess_WhenFramesAndFpsAreVa
     EXPECT_EQ(originFps, expectedFps);
 }
 
-TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFps_WhenAvgFpsIsInvalid)
-{
+TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFps_WhenAvgFpsIsInvalid) {
     videoStream->nb_frames = TOTAL_FRAMES_NUM;
     videoStream->avg_frame_rate = av_d2q(0.0, PROPORTIONAL_FACTOR);
 
@@ -143,8 +131,7 @@ TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFps_WhenAvgFpsIsInvalid)
     EXPECT_EQ(originFps, expectedFps);
 }
 
-TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFrames_WhenFramesAreInvalid)
-{
+TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFrames_WhenFramesAreInvalid) {
     videoStream->nb_frames = 0;
     videoStream->avg_frame_rate = av_d2q(FRAME_RATE, PROPORTIONAL_FACTOR);
     videoStream->duration = DURATION_TIME;
@@ -160,8 +147,7 @@ TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldRecalculateFrames_WhenFramesAreInva
     EXPECT_EQ(originFps, expectedFps);
 }
 
-TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnCommFailure_WhenAllConditionsFail)
-{
+TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnCommFailure_WhenAllConditionsFail) {
     videoStream->nb_frames = 0;
     videoStream->avg_frame_rate = av_d2q(0.0, PROPORTIONAL_FACTOR);
     videoStream->r_frame_rate = av_d2q(0.0, PROPORTIONAL_FACTOR);
@@ -173,8 +159,7 @@ TEST_F(VideoUtilsTest, GetFramesAndFPS_ShouldReturnCommFailure_WhenAllConditions
     EXPECT_EQ(GetFramesAndFPS(videoStream, originFps, totalFrames), ERR_FFMPEG_COMMON_FAILURE);
 }
 
-TEST_F(VideoUtilsTest, ConstructVideoAuxInfo_ShouldReturnCorrectVideoAuxInfo_WhenInputIsValid)
-{
+TEST_F(VideoUtilsTest, ConstructVideoAuxInfo_ShouldReturnCorrectVideoAuxInfo_WhenInputIsValid) {
     AVFormatContext* formatCtx = nullptr;
     avformat_open_input(&formatCtx, validVideoPath.c_str(), nullptr, nullptr);
     int videoStreamIdx = 0;
@@ -195,8 +180,7 @@ TEST_F(VideoUtilsTest, ConstructVideoAuxInfo_ShouldReturnCorrectVideoAuxInfo_Whe
     avformat_free_context(formatCtx);
 }
 
-TEST_F(VideoUtilsTest, VideoDecodeSeek_ShouldReturnFailure_WhenFileOpenFails)
-{
+TEST_F(VideoUtilsTest, VideoDecodeSeek_ShouldReturnFailure_WhenFileOpenFails) {
     std::string invalidFile = "invalid_file.mp4";
     int keyframeIdx = 0;
     VideoAuxInfo videoAuxInfo;
@@ -205,10 +189,9 @@ TEST_F(VideoUtilsTest, VideoDecodeSeek_ShouldReturnFailure_WhenFileOpenFails)
     int ret = VideoDecodeSeek(invalidFile, keyframeIdx, videoAuxInfo, results);
     EXPECT_EQ(ret, ERR_FFMPEG_COMMON_FAILURE);
 }
-} // namespace
+}  // namespace
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
     testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
     return ret;

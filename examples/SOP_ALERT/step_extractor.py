@@ -1,20 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2026 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 """步骤理解层：从视频中提取实际操作步骤序列。
 流程：
 1. 对每个 SOP 步骤，用 ``StepRangeLocator``（mm.KRangFrameSelector）定位候选帧区间；
@@ -29,6 +23,8 @@ from dataclasses import asdict, dataclass, field
 from typing import List, Optional
 from urllib.parse import urlparse
 
+# Running this example as a script resolves common.py from this directory.
+# pylint: disable-next=no-name-in-module
 from common import create_messages, extract_json_block, format_ts, imgs_to_base64_list, send_messages
 from sop_loader import Sop
 

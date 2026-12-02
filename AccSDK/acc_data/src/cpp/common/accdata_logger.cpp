@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-1-22 14:00:00
@@ -26,16 +21,13 @@
 namespace acclib {
 namespace accdata {
 
-void DefaultLogFunction(LogLevel level, const char *msg, const char *file, int line, const char *function)
-{
+void DefaultLogFunction(LogLevel level, const char *msg, const char *file, int line, const char *function) {
     std::string levelStr;
-    std::unordered_map<LogLevel, std::string> levelMap = {
-        {LogLevel::DEBUG, "DEBUG"},
-        {LogLevel::INFO, "INFO"},
-        {LogLevel::WARN, "WARN"},
-        {LogLevel::ERROR, "ERROR"},
-        {LogLevel::FATAL, "FATAL"}
-    };
+    std::unordered_map<LogLevel, std::string> levelMap = {{LogLevel::DEBUG, "DEBUG"},
+                                                          {LogLevel::INFO, "INFO"},
+                                                          {LogLevel::WARN, "WARN"},
+                                                          {LogLevel::ERROR, "ERROR"},
+                                                          {LogLevel::FATAL, "FATAL"}};
 
     if (levelMap.find(level) != levelMap.end()) {
         levelStr = levelMap[level];
@@ -44,29 +36,19 @@ void DefaultLogFunction(LogLevel level, const char *msg, const char *file, int l
     }
 
     auto nowTm = GetCurrentTime();
-    std::cout << "[" << (levelStr) << "][" << getpid() << "][" << syscall(SYS_gettid) << "][" <<
-        (nowTm.tm_year + 1900U) << "-" << (nowTm.tm_mon + 1U) << "-" << nowTm.tm_mday << " " << nowTm.tm_hour << ":" <<
-        nowTm.tm_min << ":" << nowTm.tm_sec << "." << nowTm.microseconds << "][" << file << "(" << function << "):" <<
-        line << "] " << msg << std::endl;
+    std::cout << "[" << (levelStr) << "][" << getpid() << "][" << syscall(SYS_gettid) << "][" << (nowTm.tm_year + 1900U)
+              << "-" << (nowTm.tm_mon + 1U) << "-" << nowTm.tm_mday << " " << nowTm.tm_hour << ":" << nowTm.tm_min
+              << ":" << nowTm.tm_sec << "." << nowTm.microseconds << "][" << file << "(" << function << "):" << line
+              << "] " << msg << std::endl;
 }
 
-void AccdataLogger::SetLogLevel(LogLevel level)
-{
-    mLogLevel = level;
-}
+void AccdataLogger::SetLogLevel(LogLevel level) { mLogLevel = level; }
 
-void AccdataLogger::SetLogFunction(const ExternalLog logFunc)
-{
-    mLogFunc = logFunc;
-}
+void AccdataLogger::SetLogFunction(const ExternalLog logFunc) { mLogFunc = logFunc; }
 
-LogLevel AccdataLogger::GetLogLevel()
-{
-    return mLogLevel;
-}
+LogLevel AccdataLogger::GetLogLevel() { return mLogLevel; }
 
-void AccdataLogger::Log(LogLevel level, const char *msg, const char *file, int line, const char *function)
-{
+void AccdataLogger::Log(LogLevel level, const char *msg, const char *file, int line, const char *function) {
     if (mLogFunc != nullptr) {
         mLogFunc(level, msg, file, line, function);
     } else {
@@ -74,9 +56,8 @@ void AccdataLogger::Log(LogLevel level, const char *msg, const char *file, int l
     }
 }
 
-void Logger::SetLogLevelStr(const std::string &level)
-{
-    static constexpr std::pair<const char*, LogLevel> logLevels[] = {
+void Logger::SetLogLevelStr(const std::string &level) {
+    static constexpr std::pair<const char *, LogLevel> logLevels[] = {
         {"debug", LogLevel::DEBUG},
         {"info", LogLevel::INFO},
         {"warn", LogLevel::WARN},
@@ -90,11 +71,9 @@ void Logger::SetLogLevelStr(const std::string &level)
         }
     }
     std::cerr << "[WARN] Invalid log level, which should be debug, info, warn or error" << std::endl;
-    return;
 }
 
-int Logger::SetLogFunction(const ExternalLog logFunc)
-{
+int Logger::SetLogFunction(const ExternalLog logFunc) {
     if (logFunc != nullptr) {
         AccdataLogger::Instance()->SetLogFunction(logFunc);
         return 0;
@@ -103,5 +82,5 @@ int Logger::SetLogFunction(const ExternalLog logFunc)
     return -1;
 }
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

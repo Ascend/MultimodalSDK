@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-18 17:00:00
@@ -27,9 +22,8 @@ namespace accdata {
 
 using QueueIdx = WorkspaceManager::QueueIdx;
 
-AccDataErrorCode WorkspaceManager::Init(const Graph &graph, const std::vector<int> &queueDepth,
-    int maxBatchSize, std::shared_ptr<ThreadPool> pool)
-{
+AccDataErrorCode WorkspaceManager::Init(const Graph &graph, const std::vector<int> &queueDepth, int maxBatchSize,
+                                        std::shared_ptr<ThreadPool> pool) {
     auto errCode = AccDataErrorCode::H_OK;
     errCode = InitStoreQueue(graph, queueDepth, maxBatchSize);
     ACCDATA_CHECK_ERRORCODE_RETURN(errCode == AccDataErrorCode::H_OK, "Failed to init store queue.", errCode);
@@ -42,8 +36,7 @@ AccDataErrorCode WorkspaceManager::Init(const Graph &graph, const std::vector<in
     return AccDataErrorCode::H_OK;
 }
 
-QueueIdx WorkspaceManager::TryAcquireFreeIdx()
-{
+QueueIdx WorkspaceManager::TryAcquireFreeIdx() {
     std::unique_lock<std::mutex> lock(mFreeMutex);
 
     mFreeCond.wait_for(lock, std::chrono::milliseconds(mWaitTime), [this]() { return !mFreeQueueIdx.empty(); });
@@ -55,31 +48,27 @@ QueueIdx WorkspaceManager::TryAcquireFreeIdx()
     return idx;
 }
 
-QueueIdx WorkspaceManager::Acquire()
-{
+QueueIdx WorkspaceManager::Acquire() {
     std::unique_lock<std::mutex> lock(mFreeMutex);
-    mFreeCond.wait(lock, [this]() {return !mFreeQueueIdx.empty();});
+    mFreeCond.wait(lock, [this]() { return !mFreeQueueIdx.empty(); });
     auto idx = mFreeQueueIdx.front();
     mFreeQueueIdx.pop();
     return idx;
 }
 
-void WorkspaceManager::Release(QueueIdx idx)
-{
+void WorkspaceManager::Release(QueueIdx idx) {
     {
         std::unique_lock<std::mutex> lock(mReadyMutex);
         mReadyQueueIdx.push(idx);
     }
     mReadyCond.notify_one();
-    return;
 }
 
-QueueIdx WorkspaceManager::TryAcquireOutputIdx()
-{
+QueueIdx WorkspaceManager::TryAcquireOutputIdx() {
     QueueIdx idx = -1;
     {
         std::unique_lock<std::mutex> lock(mReadyMutex);
-        mReadyCond.wait_for(lock, std::chrono::milliseconds(mWaitTime), [this]() {return !mReadyQueueIdx.empty();});
+        mReadyCond.wait_for(lock, std::chrono::milliseconds(mWaitTime), [this]() { return !mReadyQueueIdx.empty(); });
         if (mReadyQueueIdx.empty()) {
             ACCDATA_ERROR("Accdata get reday queue index error");
             return gInvalidQueueIdx;
@@ -92,12 +81,11 @@ QueueIdx WorkspaceManager::TryAcquireOutputIdx()
     return idx;
 }
 
-QueueIdx WorkspaceManager::AcquireOutputIdx()
-{
+QueueIdx WorkspaceManager::AcquireOutputIdx() {
     QueueIdx idx = -1;
     {
         std::unique_lock<std::mutex> lock(mReadyMutex);
-        mReadyCond.wait(lock, [this]() {return !mReadyQueueIdx.empty();});
+        mReadyCond.wait(lock, [this]() { return !mReadyQueueIdx.empty(); });
         idx = mReadyQueueIdx.front();
         mReadyQueueIdx.pop();
     }
@@ -106,8 +94,7 @@ QueueIdx WorkspaceManager::AcquireOutputIdx()
     return idx;
 }
 
-void WorkspaceManager::ReleaseOutputIdx()
-{
+void WorkspaceManager::ReleaseOutputIdx() {
     if (!mShareQueueIdx.empty()) {
         QueueIdx idx = -1;
         {
@@ -120,26 +107,21 @@ void WorkspaceManager::ReleaseOutputIdx()
         }
         Recycle(idx);
     }
-    return;
 }
 
-void WorkspaceManager::Recycle(QueueIdx idx)
-{
+void WorkspaceManager::Recycle(QueueIdx idx) {
     {
         std::lock_guard<std::mutex> lock(mFreeMutex);
         mFreeQueueIdx.push(idx);
     }
     mFreeCond.notify_one();
-    return;
 }
 
-Workspace& WorkspaceManager::GetWorkspace(QueueIdx queueIdx, OpNodeId opNodeId)
-{
+Workspace &WorkspaceManager::GetWorkspace(QueueIdx queueIdx, OpNodeId opNodeId) {
     return mWorkspaceQueues[queueIdx][opNodeId];
 }
 
-const std::shared_ptr<TensorList>& WorkspaceManager::GetDataStore(QueueIdx queueIdx, DataNodeId dataNodeId)
-{
+const std::shared_ptr<TensorList> &WorkspaceManager::GetDataStore(QueueIdx queueIdx, DataNodeId dataNodeId) {
     auto &storeQueue = mStoreQueues[dataNodeId];
     if (queueIdx >= int(storeQueue.size())) {
         return storeQueue[0];
@@ -148,8 +130,7 @@ const std::shared_ptr<TensorList>& WorkspaceManager::GetDataStore(QueueIdx queue
 }
 
 AccDataErrorCode WorkspaceManager::InitStoreQueue(const Graph &graph, const std::vector<int> &queueDepth,
-    int maxBatchSize)
-{
+                                                  int maxBatchSize) {
     int numDataNode = graph.NumDataNode();
     if (numDataNode != int(queueDepth.size())) {
         ACCDATA_ERROR("Each DataNode should have a queue depth.");
@@ -174,8 +155,7 @@ AccDataErrorCode WorkspaceManager::InitStoreQueue(const Graph &graph, const std:
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode WorkspaceManager::InitWorkspaceQueue(const Graph &graph, std::shared_ptr<ThreadPool> pool)
-{
+AccDataErrorCode WorkspaceManager::InitWorkspaceQueue(const Graph &graph, std::shared_ptr<ThreadPool> pool) {
     /* mMaxQueueDepth workspace queues are required to generate mMaxQueueDepth pipeline outputs. */
     mWorkspaceQueues.resize(mMaxQueueDepth);
     for (int i = 0; i < mMaxQueueDepth; ++i) {
@@ -187,8 +167,7 @@ AccDataErrorCode WorkspaceManager::InitWorkspaceQueue(const Graph &graph, std::s
 }
 
 AccDataErrorCode WorkspaceManager::InitOneWorkspaceQueue(const Graph &graph, std::shared_ptr<ThreadPool> pool,
-    QueueIdx idx)
-{
+                                                         QueueIdx idx) {
     auto &queue = mWorkspaceQueues[idx];
     /* Each OpNode has a workspace. */
     int numOpNode = graph.NumOpNode();
@@ -201,8 +180,7 @@ AccDataErrorCode WorkspaceManager::InitOneWorkspaceQueue(const Graph &graph, std
 }
 
 AccDataErrorCode WorkspaceManager::InitWorkspace(const Graph &graph, std::shared_ptr<ThreadPool> pool,
-    QueueIdx queueIdx, OpNodeId opNodeId)
-{
+                                                 QueueIdx queueIdx, OpNodeId opNodeId) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &ws = GetWorkspace(queueIdx, opNodeId);
     ws.SetThreadPool(pool);
@@ -247,5 +225,5 @@ AccDataErrorCode WorkspaceManager::InitWorkspace(const Graph &graph, std::shared
     return AccDataErrorCode::H_OK;
 }
 
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace acclib

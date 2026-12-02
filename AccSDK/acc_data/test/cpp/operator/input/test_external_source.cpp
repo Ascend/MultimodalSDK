@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-4-3 11:00:00
@@ -21,9 +16,9 @@
  * @LastEditTime: 2025-4-3 11:00:00
  */
 
-#include <random>
-
 #include <gtest/gtest.h>
+
+#include <random>
 
 #include "operator/input/external_source.h"
 
@@ -32,9 +27,8 @@ using namespace acclib::accdata;
 
 class TestExternalSource : public ::testing::Test {
 public:
-    template<typename T>
-    void GenerateTensorData(size_t size, std::vector<T> &data)
-    {
+    template <typename T>
+    void GenerateTensorData(size_t size, std::vector<T> &data) {
         int lowerLimit = 0;
         int upperLimit = 255;
         std::random_device rd;
@@ -46,17 +40,15 @@ public:
         }
     }
 
-    void PrepareOpSpec(bool withOutput = true)
-    {
+    void PrepareOpSpec(bool withOutput = true) {
         opSpec = new OpSpec("testOpSpec");
         if (withOutput) {
             opSpec->AddOutput("testExternalSourceOutput", "testDevice");
         }
     }
 
-    template<typename T>
-    void PrepareWorkSpace(bool genData = true, bool withOutput = true)
-    {
+    template <typename T>
+    void PrepareWorkSpace(bool genData = true, bool withOutput = true) {
         size_t tensorSize = 3 * 1080 * 1920;
         std::vector<T> data(tensorSize);
         if (genData) {
@@ -78,22 +70,20 @@ public:
         }
     }
 
-    void SetUp()
-    {
+    void SetUp() {
         buffer.str(std::string());  // clears the buffer.
         sbuf = std::cout.rdbuf();
         std::cout.rdbuf(buffer.rdbuf());
     }
 
-    void TearDown()
-    {
+    void TearDown() {
         workspace->Clear();
         std::cout.rdbuf(sbuf);
         std::cout << buffer.str() << std::endl;
 
-        OpSpec* opSpecDeleter = opSpec;
+        OpSpec *opSpecDeleter = opSpec;
         delete opSpecDeleter;
-        Workspace* workspaceDeleter = workspace;
+        Workspace *workspaceDeleter = workspace;
         delete workspaceDeleter;
         opSpec = nullptr;
         workspace = nullptr;
@@ -106,7 +96,7 @@ public:
     std::streambuf *sbuf;
 };
 
-TEST_F(TestExternalSource, TestOnceFeedAndOnceRun) // Feed输入一个数据，Run执行一次，运行成功
+TEST_F(TestExternalSource, TestOnceFeedAndOnceRun)  // Feed输入一个数据，Run执行一次，运行成功
 {
     PrepareOpSpec();
     PrepareWorkSpace<float>();
@@ -115,7 +105,7 @@ TEST_F(TestExternalSource, TestOnceFeedAndOnceRun) // Feed输入一个数据，R
     EXPECT_EQ(externalSource.Run(*workspace), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestExternalSource, TestThreeTimesFeedAndTwiceRun) // Feed输入三个数据，Run执行两次，运行成功
+TEST_F(TestExternalSource, TestThreeTimesFeedAndTwiceRun)  // Feed输入三个数据，Run执行两次，运行成功
 {
     const uint64_t feedCounts = 3;
     const uint64_t runCounts = 2;
@@ -135,7 +125,7 @@ TEST_F(TestExternalSource, TestThreeTimesFeedAndTwiceRun) // Feed输入三个数
     EXPECT_EQ(errCode, AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestExternalSource, TestTwiceFeedAndThreeTimesRun) // Feed输入两个数据，Run执行三次，运行失败
+TEST_F(TestExternalSource, TestTwiceFeedAndThreeTimesRun)  // Feed输入两个数据，Run执行三次，运行失败
 {
     const uint64_t feedCounts = 2;
     const uint64_t runCounts = 3;
@@ -155,7 +145,7 @@ TEST_F(TestExternalSource, TestTwiceFeedAndThreeTimesRun) // Feed输入两个数
     EXPECT_EQ(errCode, AccDataErrorCode::H_SINGLEOP_ERROR);
 }
 
-TEST_F(TestExternalSource, TestRunOpSpecOutputError) // opSpec NumOutput与workspace NumOutput不一致
+TEST_F(TestExternalSource, TestRunOpSpecOutputError)  // opSpec NumOutput与workspace NumOutput不一致
 {
     PrepareOpSpec(false);
     PrepareWorkSpace<float>(false);
@@ -163,7 +153,7 @@ TEST_F(TestExternalSource, TestRunOpSpecOutputError) // opSpec NumOutput与works
     EXPECT_EQ(externalSource.Run(*workspace), AccDataErrorCode::H_SINGLEOP_ERROR);
 }
 
-TEST_F(TestExternalSource, TestRunExternalSourceEmpty) // ExternalSource为空，运行失败
+TEST_F(TestExternalSource, TestRunExternalSourceEmpty)  // ExternalSource为空，运行失败
 {
     PrepareOpSpec();
     PrepareWorkSpace<float>(false);
@@ -171,7 +161,7 @@ TEST_F(TestExternalSource, TestRunExternalSourceEmpty) // ExternalSource为空�
     EXPECT_EQ(externalSource.Run(*workspace), AccDataErrorCode::H_SINGLEOP_ERROR);
 }
 
-TEST_F(TestExternalSource, TestRunGetOutputFailed) // 获取workspace的output失败，运行失败
+TEST_F(TestExternalSource, TestRunGetOutputFailed)  // 获取workspace的output失败，运行失败
 {
     PrepareOpSpec(false);
     PrepareWorkSpace<float>(true, false);
@@ -180,20 +170,18 @@ TEST_F(TestExternalSource, TestRunGetOutputFailed) // 获取workspace的output�
     EXPECT_EQ(externalSource.Run(*workspace), AccDataErrorCode::H_PIPELINE_ERROR);
 }
 
-TEST_F(TestExternalSource, TestFeedCopySuccess)
-{
+TEST_F(TestExternalSource, TestFeedCopySuccess) {
     PrepareOpSpec();
     PrepareWorkSpace<float>();
     ExternalSource externalSource(*opSpec);
     EXPECT_EQ(externalSource.Feed(mInputTensor, true), AccDataErrorCode::H_OK);
 }
 
-TEST_F(TestExternalSource, TestFeedShareDataSuccess)
-{
+TEST_F(TestExternalSource, TestFeedShareDataSuccess) {
     PrepareOpSpec();
     PrepareWorkSpace<float>();
     ExternalSource externalSource(*opSpec);
     EXPECT_EQ(externalSource.Feed(mInputTensor, false), AccDataErrorCode::H_OK);
 }
 
-}
+}  // namespace

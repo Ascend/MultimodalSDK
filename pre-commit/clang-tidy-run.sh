@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 # Run clang-tidy with include paths required by AccSDK and acc_data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ACC_SDK="${ROOT}/AccSDK"
 ACC_DATA_CPP="${ACC_SDK}/acc_data/src/cpp"
-
-COMPILE_JSON_PATH=$ROOT/AccSDK/build/compile_commands.json
-if [ ! -f "$COMPILE_JSON_PATH" ]; then
-    echo "Error: File $COMPILE_JSON_PATH does not exist, please check if compile run success."
-    exit 1
-fi
-# Move compile_commands.json to root path.
-cp $COMPILE_JSON_PATH .
 
 CLANG_TIDY="${CLANG_TIDY:-clang-tidy}"
 if ! command -v "${CLANG_TIDY}" >/dev/null 2>&1 && [ -x /opt/llvm/bin/clang-tidy ]; then
@@ -73,7 +75,6 @@ EXTRA_ARGS=(
     --quiet
     # LLVM Regex is POSIX ERE (no PCRE lookaround); rely on AWK to drop 3rdparty diagnostics.
     --header-filter='.*'
-    --extra-arg=-std=c++17
 )
 
 add_include() {
@@ -115,40 +116,52 @@ if [ -n "${PYTHON_INCLUDE}" ] && [ -d "${PYTHON_INCLUDE}" ]; then
     add_system_include "${PYTHON_INCLUDE}"
 fi
 
-if [ -f "${ROOT}/compile_commands.json" ]; then
-    EXTRA_ARGS+=(-p "${ROOT}")
-fi
-
-TARGETS=()
+ACC_SDK_TARGETS=()
+ACC_DATA_TARGETS=()
 for file in "$@"; do
     if is_excluded_path "${file}"; then
         continue
     fi
-    TARGETS+=("${file}")
+    case "${file#"${ROOT}/"}" in
+        AccSDK/acc_data/*) ACC_DATA_TARGETS+=("${file}") ;;
+        *) ACC_SDK_TARGETS+=("${file}") ;;
+    esac
 done
 
-if [ "${#TARGETS[@]}" -eq 0 ]; then
-    exit 0
-fi
-
-TIDY_STATUS=0
-OUTPUT="$("${CLANG_TIDY}" "${EXTRA_ARGS[@]}" "${TARGETS[@]}" 2>&1)" || TIDY_STATUS=$?
-FILTERED="$(printf '%s\n' "${OUTPUT}" | filter_3rdparty_diagnostics)"
-
-if [ -n "${FILTERED}" ]; then
-    printf '%s\n' "${FILTERED}"
-fi
-
-# Fail on errors only. WarningsAsErrors elevates gated checks; naming stays advisory.
-if printf '%s\n' "${FILTERED}" | grep -qE ':[0-9]+:[0-9]+: error:'; then
-    exit 1
-fi
-
-# Non-zero without diagnostic lines => tool/config failure (do not silently pass).
-if [ "${TIDY_STATUS}" -ne 0 ]; then
-    if [ -z "${FILTERED}" ] && [ -n "${OUTPUT}" ]; then
-        printf '%s\n' "${OUTPUT}" >&2
+run_tidy() {
+    local build_dir="$1"
+    shift
+    if [ "$#" -eq 0 ]; then
+        return 0
     fi
-    echo "clang-tidy failed with exit code ${TIDY_STATUS}" >&2
-    exit 1
-fi
+    if [ ! -f "${build_dir}/compile_commands.json" ]; then
+        echo "Missing ${build_dir}/compile_commands.json. Build the project before running clang-tidy." >&2
+        return 1
+    fi
+
+    local status=0 output filtered
+    output="$("${CLANG_TIDY}" "${EXTRA_ARGS[@]}" -p "${build_dir}" "$@" 2>&1)" || status=$?
+    filtered="$(printf '%s\n' "${output}" | filter_3rdparty_diagnostics)"
+
+    if [ -n "${filtered}" ]; then
+        printf '%s\n' "${filtered}"
+    fi
+
+    # WarningsAsErrors still applies to the complete translation unit.
+    if grep -qE ':[0-9]+:[0-9]+: error:' <<< "${filtered}"; then
+        return 1
+    fi
+
+    if [ "${status}" -ne 0 ]; then
+        if [ -z "${filtered}" ] && [ -n "${output}" ]; then
+            printf '%s\n' "${output}" >&2
+        fi
+        echo "clang-tidy failed with exit code ${status}" >&2
+        return 1
+    fi
+}
+
+status=0
+run_tidy "${ACC_SDK}/build" "${ACC_SDK_TARGETS[@]}" || status=1
+run_tidy "${ACC_SDK}/acc_data/build" "${ACC_DATA_TARGETS[@]}" || status=1
+exit "${status}"

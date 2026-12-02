@@ -1,20 +1,14 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-# -------------------------------------------------------------------------
-#  This file is part of the MultimodalSDK project.
-# Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-#
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # MultimodalSDK is licensed under Mulan PSL v2.
 # You can use this software according to the terms and conditions of the Mulan PSL v2.
 # You may obtain a copy of Mulan PSL v2 at:
-#
-#           http://license.coscl.org.cn/MulanPSL2
-#
+#          http://license.coscl.org.cn/MulanPSL2
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-# -------------------------------------------------------------------------
 
 import unittest
 import pytest
@@ -31,6 +25,8 @@ from ut.utils import RandomDataSource, TorchOpTransforms, HandleSource
 
 @pytest.mark.smoke
 class FusedOpTest(unittest.TestCase):
+    target_size: list[int] | tuple[int, int]
+
     def setUp(self):
         _b.SetLogLevel("error")
         # resize_crop
@@ -44,8 +40,7 @@ class FusedOpTest(unittest.TestCase):
         for source in input_data:
             resize_pos = source.get_resize_pos()
             crop_pos = source.target_size
-            if not TorchOpTransforms.check_image_size(resize_pos) or\
-                not TorchOpTransforms.check_image_size(crop_pos):
+            if not TorchOpTransforms.check_image_size(resize_pos) or not TorchOpTransforms.check_image_size(crop_pos):
                 continue
             pipe = Pipeline(batch_size=batch_size, num_threads=thread_cnt, queue_depth=queue_depth)
             with pipe:
@@ -53,8 +48,10 @@ class FusedOpTest(unittest.TestCase):
                 fusion_ret = ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
                 )
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
             feed_data = {data_source.output.name: to_accdata_tensorlist([source.tensor.clone()])}
@@ -68,8 +65,10 @@ class FusedOpTest(unittest.TestCase):
                 fusion_ret = ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_size,
-                    crop=crop_size, round_mode="truncate",
-                    mean=self.mean, std=self.std
+                    crop=crop_size,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
                 )
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
             feed_data = {data_source.output.name: to_accdata_tensorlist([source.tensor.clone()])}
@@ -79,8 +78,7 @@ class FusedOpTest(unittest.TestCase):
         for source in input_data:
             resize_pos = source.get_resize_pos()
             crop_pos = source.target_size
-            if not TorchOpTransforms.check_image_size(resize_pos) or\
-                not TorchOpTransforms.check_image_size(crop_pos):
+            if not TorchOpTransforms.check_image_size(resize_pos) or not TorchOpTransforms.check_image_size(crop_pos):
                 continue
             pipe = Pipeline(batch_size=batch_size, num_threads=thread_cnt, queue_depth=queue_depth)
             with pipe:
@@ -88,9 +86,14 @@ class FusedOpTest(unittest.TestCase):
                 fusion_ret = ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                    crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NCHW
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode=self.interpolation_mode,
+                    crop_pos_w=0.5,
+                    crop_pos_h=0.5,
+                    layout=_t.TensorLayout.NCHW,
                 )
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
             feed_data = {data_source.output.name: to_accdata_tensorlist([source.tensor.clone()])}
@@ -106,9 +109,14 @@ class FusedOpTest(unittest.TestCase):
                 fusion_ret = ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                    crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NCHW
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode=self.interpolation_mode,
+                    crop_pos_w=0.5,
+                    crop_pos_h=0.5,
+                    layout=_t.TensorLayout.NCHW,
                 )
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
             feed_data = {data_source.output.name: to_accdata_tensorlist([source.tensor.clone()])}
@@ -121,9 +129,7 @@ class FusedOpTest(unittest.TestCase):
         accdata_torch_outputs = to_torch_tensor(accdata_outputs[0][0])
         self.target_size = crop_size
         expect = TorchOpTransforms.to_tensor_resize_crop_normalize(source.tensor.clone(), self, resize_size)
-        self.assertTrue(
-            TorchOpTransforms.compare_tensors(accdata_torch_outputs,
-                                              expect))
+        self.assertTrue(TorchOpTransforms.compare_tensors(accdata_torch_outputs, expect))
 
     def run_pipeline_with_accuracy_check_with_none_crop(self, feed_data, pipe, source):
         accdata_outputs = pipe.run(**feed_data)
@@ -132,9 +138,7 @@ class FusedOpTest(unittest.TestCase):
         accdata_torch_outputs = to_torch_tensor(accdata_outputs[0][0])
         self.target_size = source.get_resize_pos()
         expect = TorchOpTransforms.to_tensor_resize_crop_normalize(source.tensor.clone(), self)
-        self.assertTrue(
-            TorchOpTransforms.compare_tensors(accdata_torch_outputs,
-                                              expect))
+        self.assertTrue(TorchOpTransforms.compare_tensors(accdata_torch_outputs, expect))
 
     def test_fused_op_with_invalid_tensor_type(self):
         source = RandomDataSource.data_float_nhwc[0]
@@ -146,8 +150,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -166,8 +172,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bicubic"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bicubic",
                 )
             self.assertIn("Expected 'bilinear', received 'bicubic'", str(context.exception))
 
@@ -182,8 +191,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="invalid_type"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="invalid_type",
                 )
             self.assertIn("Expected 'bilinear', received 'invalid_type'", str(context.exception))
 
@@ -198,8 +210,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="invalid_type",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="invalid_type",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Expected '('round', 'truncate')', received 'invalid_type'", str(context.exception))
 
@@ -214,11 +229,15 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     _input,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
-            self.assertIn(f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.",
-                          str(context.exception))
+            self.assertIn(
+                f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.", str(context.exception)
+            )
 
     def test_fused_op_with_resize_none(self):
         source = RandomDataSource.data_uint8_nhwc[0]
@@ -231,8 +250,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid resize input!", str(context.exception))
 
@@ -247,8 +269,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("crop height size cannot greater than resize height size", str(context.exception))
 
@@ -263,8 +288,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("crop width size cannot greater than resize width size", str(context.exception))
 
@@ -279,8 +307,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid resize input!", str(context.exception))
 
@@ -295,8 +326,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid resize input!", str(context.exception))
 
@@ -311,8 +345,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid resize input!", str(context.exception))
 
@@ -327,8 +364,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid crop input!", str(context.exception))
 
@@ -343,8 +383,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid crop input!", str(context.exception))
 
@@ -359,8 +402,11 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     data_source.output,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
             self.assertIn("Invalid crop input!", str(context.exception))
 
@@ -374,8 +420,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -393,8 +441,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -412,8 +462,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -431,8 +483,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -450,8 +504,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -469,8 +525,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -488,8 +546,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -507,8 +567,10 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -526,16 +588,21 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NHWC
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
+                interpolation_mode=self.interpolation_mode,
+                crop_pos_w=0.5,
+                crop_pos_h=0.5,
+                layout=_t.TensorLayout.NHWC,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
             feed_data = {data_source.output.name: to_accdata_tensorlist([source.tensor.clone()])}
             pipe.run(**feed_data)
             self.assertIn("Pipeline run failed", str(context.exception))
-    
+
     def test_fused_op_with_input_layout_nchw(self):
         source = RandomDataSource.data_uint8_nchw[0]
         resize_pos = source.get_resize_pos()
@@ -546,9 +613,14 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NCHW
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
+                interpolation_mode=self.interpolation_mode,
+                crop_pos_w=0.5,
+                crop_pos_h=0.5,
+                layout=_t.TensorLayout.NCHW,
             )
         with self.assertRaises(RuntimeError) as context:
             pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
@@ -567,11 +639,15 @@ class FusedOpTest(unittest.TestCase):
                 ops.to_tensor_resize_crop_norm(
                     _input,
                     resize=resize_pos,
-                    crop=crop_pos, round_mode="truncate",
-                    mean=self.mean, std=self.std, interpolation_mode="bilinear"
+                    crop=crop_pos,
+                    round_mode="truncate",
+                    mean=self.mean,
+                    std=self.std,
+                    interpolation_mode="bilinear",
                 )
-            self.assertIn(f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.",
-                          str(context.exception))
+            self.assertIn(
+                f"Expected inputs of type 'DataNode'. Received input of type '{type(_input)}'.", str(context.exception)
+            )
 
     def test_fused_op_with_different_type_tensor(self):
         batch_size = 8
@@ -587,14 +663,20 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NCHW
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
+                interpolation_mode=self.interpolation_mode,
+                crop_pos_w=0.5,
+                crop_pos_h=0.5,
+                layout=_t.TensorLayout.NCHW,
             )
         pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
         with self.assertRaises(RuntimeError) as context:
-            feed_data = \
-                {data_source.output.name: to_accdata_tensorlist([source.tensor.clone(), source1.tensor.clone()])}
+            feed_data = {
+                data_source.output.name: to_accdata_tensorlist([source.tensor.clone(), source1.tensor.clone()])
+            }
             pipe.run(**feed_data)
         self.assertIn("Pipeline run failed with error code", str(context.exception))
 
@@ -612,14 +694,20 @@ class FusedOpTest(unittest.TestCase):
             fusion_ret = ops.to_tensor_resize_crop_norm(
                 data_source.output,
                 resize=resize_pos,
-                crop=crop_pos, round_mode="truncate",
-                mean=self.mean, std=self.std, interpolation_mode=self.interpolation_mode,
-                crop_pos_w=0.5, crop_pos_h=0.5, layout=_t.TensorLayout.NCHW
+                crop=crop_pos,
+                round_mode="truncate",
+                mean=self.mean,
+                std=self.std,
+                interpolation_mode=self.interpolation_mode,
+                crop_pos_w=0.5,
+                crop_pos_h=0.5,
+                layout=_t.TensorLayout.NCHW,
             )
         pipe.build([data_source.spec, fusion_ret.spec], [fusion_ret.output])
         with self.assertRaises(RuntimeError) as context:
-            feed_data = \
-                {data_source.output.name: to_accdata_tensorlist([source.tensor.clone(), source1.tensor.clone()])}
+            feed_data = {
+                data_source.output.name: to_accdata_tensorlist([source.tensor.clone(), source1.tensor.clone()])
+            }
             pipe.run(**feed_data)
         self.assertIn("Pipeline run failed with error code", str(context.exception))
 
@@ -633,12 +721,13 @@ fused_op_suits.setUp()
 @pytest.mark.parametrize("queue_depth", [4])
 @pytest.mark.smoke
 def test_fused_op_success(batch_size, thread_cnt, queue_depth):
-    fused_op_suits.accdata_fused_op(batch_size, thread_cnt,
-                                    queue_depth, RandomDataSource.data_uint8_nhwc)
-    fused_op_suits.accdata_fused_op_with_default_args(batch_size, thread_cnt,
-                                                      queue_depth, RandomDataSource.data_uint8_nhwc)
-    fused_op_suits.accdata_fused_op_with_none_crop(batch_size, thread_cnt, queue_depth,
-                                                   RandomDataSource.data_uint8_nhwc)
+    fused_op_suits.accdata_fused_op(batch_size, thread_cnt, queue_depth, RandomDataSource.data_uint8_nhwc)
+    fused_op_suits.accdata_fused_op_with_default_args(
+        batch_size, thread_cnt, queue_depth, RandomDataSource.data_uint8_nhwc
+    )
+    fused_op_suits.accdata_fused_op_with_none_crop(
+        batch_size, thread_cnt, queue_depth, RandomDataSource.data_uint8_nhwc
+    )
 
 
 @pytest.mark.parametrize("resize_height", [20, 8192])
@@ -657,10 +746,10 @@ def test_fused_op_success_with_boundary_params(resize_height, resize_width, crop
 @pytest.mark.slow
 def test_fused_op_precision(batch_size, thread_cnt, queue_depth):
     RandomDataSource.create_random_data_source_slow()
-    fused_op_suits.accdata_fused_op(batch_size, thread_cnt,
-                                    queue_depth, RandomDataSource.data_uint8_nhwc_random_shape)
-    fused_op_suits.accdata_fused_op_with_default_args(batch_size, thread_cnt,
-                                                      queue_depth, RandomDataSource.data_uint8_nhwc_random_shape)
+    fused_op_suits.accdata_fused_op(batch_size, thread_cnt, queue_depth, RandomDataSource.data_uint8_nhwc_random_shape)
+    fused_op_suits.accdata_fused_op_with_default_args(
+        batch_size, thread_cnt, queue_depth, RandomDataSource.data_uint8_nhwc_random_shape
+    )
 
 
 @pytest.mark.parametrize("resize_height", [20, 8192])
@@ -671,8 +760,9 @@ def test_fused_op_success_with_boundary_params_precision(resize_height, resize_w
     resize_size = [resize_height, resize_width]
     crop_size = [resize_height - crop_size_less, resize_width - crop_size_less]
     RandomDataSource.create_random_data_source_slow()
-    fused_op_suits.accdata_fused_op_with_boundary_args(resize_size, crop_size,
-                                                       RandomDataSource.data_uint8_nhwc_random_shape)
+    fused_op_suits.accdata_fused_op_with_boundary_args(
+        resize_size, crop_size, RandomDataSource.data_uint8_nhwc_random_shape
+    )
 
 
 if __name__ == '__main__':

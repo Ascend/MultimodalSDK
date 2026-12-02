@@ -1,3 +1,13 @@
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 import random
 import pytest
 import numpy as np
@@ -12,7 +22,7 @@ NP_DTYPE_DICT = {
 
 
 def random_ndarray_int32(a: int, b: int) -> np.ndarray:
-    arr_int32 = np.array([[random.randint(-2 ** 31, 2 ** 31 - 1) for _ in range(a)] for _ in range(b)], dtype=np.int32)
+    arr_int32 = np.array([[random.randint(-(2**31), 2**31 - 1) for _ in range(a)] for _ in range(b)], dtype=np.int32)
     return arr_int32
 
 
@@ -23,12 +33,12 @@ def random_ndarray_fp32(a: int, b: int) -> np.ndarray:
 
 def array_full_equal(a: np.ndarray, b: np.ndarray) -> bool:
     return (
-            a.shape == b.shape and
-            a.dtype == b.dtype and
-            a.flags['C_CONTIGUOUS'] == b.flags['C_CONTIGUOUS'] and
-            a.flags['F_CONTIGUOUS'] == b.flags['F_CONTIGUOUS'] and
-            a.strides == b.strides and
-            np.array_equal(a, b)
+        a.shape == b.shape
+        and a.dtype == b.dtype
+        and a.flags['C_CONTIGUOUS'] == b.flags['C_CONTIGUOUS']
+        and a.flags['F_CONTIGUOUS'] == b.flags['F_CONTIGUOUS']
+        and a.strides == b.strides
+        and np.array_equal(a, b)
     )
 
 
@@ -55,11 +65,11 @@ def test_np_to_tensor_to_np_with_fp32_1x1():
 def test_tensor_from_numpy_int32():
     arr = random_ndarray_int32(3, 3)
     with pytest.raises(ValueError) as exc_info:
-        tensor = Tensor.from_numpy(arr)
+        _tensor = Tensor.from_numpy(arr)
     assert "The input numpy's ndarray data type must be in [np.int8/np.uint8/np.float32]" in str(exc_info.value)
 
 
 def test_tensor_from_numpy_None():
     with pytest.raises(TypeError) as exc_info:
-        tensor = Tensor.from_numpy(None)
+        _tensor = Tensor.from_numpy(None)
     assert "The input param 'nd_array' must be of numpy's ndarray type" in str(exc_info.value)

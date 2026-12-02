@@ -1,14 +1,9 @@
 /*
- * -------------------------------------------------------------------------
- *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
- *
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
- *
- *           http://license.coscl.org.cn/MulanPSL2
- *
+ *          http://license.coscl.org.cn/MulanPSL2
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
  * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
@@ -31,8 +26,7 @@
 #include "acc/utils/ThreadPool.h"
 using namespace Acc;
 
-namespace
-{
+namespace {
 constexpr size_t INDEX_ZERO = 0;
 constexpr size_t INDEX_ONE = 1;
 constexpr size_t INDEX_TWO = 2;
@@ -117,18 +111,14 @@ uint8_t* g_clampLookupsHalf = &g_clampLookups[640];
 inline uint8_t ClampToUint8(int in) { return g_clampLookupsHalf[in >> PRECISION_BITS]; }
 
 // Calculate weights based on distance
-inline double BicubicFilter(double x)
-{
-    if (x < 0.0)
-    {
+inline double BicubicFilter(double x) {
+    if (x < 0.0) {
         x = -x;
     }
-    if (x < 1.0)
-    {
+    if (x < 1.0) {
         return ((BICUBICPARAM_A + DOUBLE_TWO) * x - (BICUBICPARAM_A + DOUBLE_THREE)) * x * x + 1;
     }
-    if (x < DOUBLE_TWO)
-    {
+    if (x < DOUBLE_TWO) {
         return (((x - DOUBLE_FIVE) * x + DOUBLE_EIGHT) * x - DOUBLE_FOUR) * BICUBICPARAM_A;
     }
     return 0.0;
@@ -136,8 +126,7 @@ inline double BicubicFilter(double x)
 
 // Calculate the boundary values and pixel weights needed for interpolation
 void PreComputeCoefficient(size_t srcSize, size_t dstSize, size_t& kernelSize, std::vector<int>& bounds,
-                           std::vector<double>& kernelCoefficient)
-{
+                           std::vector<double>& kernelCoefficient) {
     double resizeRatio = static_cast<double>(srcSize) / static_cast<double>(dstSize);
     double filterScale = resizeRatio >= 1.0 ? resizeRatio : 1.0;
     // half of the kernelSize
@@ -148,40 +137,33 @@ void PreComputeCoefficient(size_t srcSize, size_t dstSize, size_t& kernelSize, s
     bounds.resize(dstSize * SIZE_T_TWO);
     // each dst pixel needs kernelSize interpolation coefficients.
     kernelCoefficient.resize(dstSize * kernelSize, 0.0);
-    for (size_t xx = 0; xx < dstSize; ++xx)
-    {
+    for (size_t xx = 0; xx < dstSize; ++xx) {
         double center = (xx + DOUBLE_HALF) * resizeRatio;
         double inverseScale = 1.0 / filterScale;
         int xmin = static_cast<int>(center - radius + DOUBLE_HALF);
-        if (xmin < 0)
-        {
+        if (xmin < 0) {
             xmin = 0;
         }
         int xmax = static_cast<int>(center + radius + DOUBLE_HALF);
-        if (xmax > static_cast<int>(srcSize))
-        {
+        if (xmax > static_cast<int>(srcSize)) {
             xmax = static_cast<int>(srcSize);
         }
         int validWidth = xmax - xmin;
         double* k = &kernelCoefficient[xx * kernelSize];
         double ww = 0.0;
-        for (int x = 0; x < validWidth; ++x)
-        {
+        for (int x = 0; x < validWidth; ++x) {
             double weight = BicubicFilter((x + xmin - center + DOUBLE_HALF) * inverseScale);
             k[x] = weight;
             ww += weight;
         }
-        if (std::abs(ww) > DOUBLE_EPS)
-        {
+        if (std::abs(ww) > DOUBLE_EPS) {
             // normalize
-            for (int x = 0; x < validWidth; ++x)
-            {
+            for (int x = 0; x < validWidth; ++x) {
                 k[x] /= ww;
             }
         }
         // in case validWidth smaller than kernelSize
-        for (int x = validWidth; x < static_cast<int>(kernelSize); ++x)
-        {
+        for (int x = validWidth; x < static_cast<int>(kernelSize); ++x) {
             k[x] = 0.0;
         }
         bounds[xx * INT_TWO + 0] = xmin;
@@ -190,29 +172,22 @@ void PreComputeCoefficient(size_t srcSize, size_t dstSize, size_t& kernelSize, s
 }
 
 // cast double to long accelerate CPU compute
-void NormalizeCoefficientVector(const std::vector<double>& kernelCoeIn, std::vector<long>& kernelCoeOut)
-{
+void NormalizeCoefficientVector(const std::vector<double>& kernelCoeIn, std::vector<long>& kernelCoeOut) {
     kernelCoeOut.resize(kernelCoeIn.size());
 
-    for (size_t x = 0; x < kernelCoeIn.size(); x++)
-    {
+    for (size_t x = 0; x < kernelCoeIn.size(); x++) {
         // Add or subtract 0.5 to round off
-        if (kernelCoeIn[x] < 0.0)
-        {
+        if (kernelCoeIn[x] < 0.0) {
             kernelCoeOut[x] = static_cast<long>(DOUBLE_HALF_NEGATIVE + kernelCoeIn[x] * (DOUBLE_SCALE));
-        }
-        else
-        {
+        } else {
             kernelCoeOut[x] = static_cast<long>(DOUBLE_HALF + kernelCoeIn[x] * (DOUBLE_SCALE));
         }
     }
 }
 
 void ComputeHorizontalSum(int widthBoundsEnd, const std::vector<long>& kernelCoeHorizNormalized, int& coeIndexHorizBase,
-                          int& srcIndexBase, uint8_t* srcPtr, int& ss0, int& ss1, int& ss2)
-{
-    for (int x = 0; x < widthBoundsEnd; x++)
-    {
+                          int& srcIndexBase, uint8_t* srcPtr, int& ss0, int& ss1, int& ss2) {
+    for (int x = 0; x < widthBoundsEnd; x++) {
         const long coeHoriz = kernelCoeHorizNormalized[coeIndexHorizBase];
         ss0 += srcPtr[srcIndexBase + INDEX_ZERO] * coeHoriz;
         ss1 += srcPtr[srcIndexBase + INDEX_ONE] * coeHoriz;
@@ -242,8 +217,7 @@ void ComputeHorizontalSum(int widthBoundsEnd, const std::vector<long>& kernelCoe
 void ProcessNHWC(const std::vector<int>& boundsVert, const std::vector<int>& boundsHoriz, uint8_t* dstPtr,
                  uint8_t* srcPtr, const std::vector<long>& kernelCoeHorizNormalized,
                  const std::vector<long>& kernelCoeVertNormalized, size_t srcWidth, size_t dstWidth, int kernelSizeH,
-                 int kernelSizeW, int startRow, int endRow)
-{
+                 int kernelSizeW, int startRow, int endRow) {
     // initialBias 用于四舍五入，等于 2^(PRECISION_BITS-1)
     const int initialBias = 1 << (PRECISION_BITS - 1);
     // NHWC stride: 每行 = width * 3 (RGB 三个通道)
@@ -251,12 +225,10 @@ void ProcessNHWC(const std::vector<int>& boundsVert, const std::vector<int>& bou
     const int dstWidthStride = static_cast<int>(dstWidth) * INT_THREE;
 
     // 遍历输出图像的每个像素 (yy: 行, xx: 列)
-    for (int yy = startRow; yy < endRow; yy++)
-    {
+    for (int yy = startRow; yy < endRow; yy++) {
         int heightBoundsStart = boundsVert[yy * INT_TWO + 0];  // 源图像纵向起始位置
         int heightBoundsEnd = boundsVert[yy * INT_TWO + 1];    // 有效高度
-        for (int xx = 0; xx < static_cast<int>(dstWidth); xx++)
-        {
+        for (int xx = 0; xx < static_cast<int>(dstWidth); xx++) {
             int widthBoundsStart = boundsHoriz[xx * INT_TWO + 0];  // 源图像横向起始位置
             int widthBoundsEnd = boundsHoriz[xx * INT_TWO + 1];    // 有效宽度
 
@@ -267,8 +239,7 @@ void ProcessNHWC(const std::vector<int>& boundsVert, const std::vector<int>& bou
             int coeIndexVertBase = yy * kernelSizeH;
 
             // 纵向循环：遍历 kernel 覆盖的源图像行
-            for (int y = 0; y < heightBoundsEnd; y++)
-            {
+            for (int y = 0; y < heightBoundsEnd; y++) {
                 int ss0 = initialBias;
                 int ss1 = initialBias;
                 int ss2 = initialBias;
@@ -315,8 +286,7 @@ void ProcessNHWC(const std::vector<int>& boundsVert, const std::vector<int>& bou
 void ProcessNCHW(const std::vector<int>& boundsVert, const std::vector<int>& boundsHoriz, uint8_t* dstPtr,
                  uint8_t* srcPtr, const std::vector<long>& kernelCoeHorizNormalized,
                  const std::vector<long>& kernelCoeVertNormalized, size_t srcWidth, size_t srcHeight, size_t channelNum,
-                 size_t dstWidth, size_t dstHeight, int kernelSizeH, int kernelSizeW, int startRow, int endRow)
-{
+                 size_t dstWidth, size_t dstHeight, int kernelSizeH, int kernelSizeW, int startRow, int endRow) {
     const int initialBias = 1 << (PRECISION_BITS - 1);
     // NCHW stride: 每行 = width, 每个通道 = width * height
     const int srcWidthStride = static_cast<int>(srcWidth);
@@ -325,18 +295,15 @@ void ProcessNCHW(const std::vector<int>& boundsVert, const std::vector<int>& bou
     const int dstChannelStride = static_cast<int>(dstWidth) * static_cast<int>(dstHeight);
 
     // 遍历输出图像的每个像素
-    for (int yy = startRow; yy < endRow; yy++)
-    {
+    for (int yy = startRow; yy < endRow; yy++) {
         int heightBoundsStart = boundsVert[yy * INT_TWO + 0];
         int heightBoundsEnd = boundsVert[yy * INT_TWO + 1];
-        for (int xx = 0; xx < static_cast<int>(dstWidth); xx++)
-        {
+        for (int xx = 0; xx < static_cast<int>(dstWidth); xx++) {
             int widthBoundsStart = boundsHoriz[xx * INT_TWO + 0];
             int widthBoundsEnd = boundsHoriz[xx * INT_TWO + 1];
 
             // 遍历每个通道 (R, G, B 分别处理)
-            for (size_t c = 0; c < channelNum; c++)
-            {
+            for (size_t c = 0; c < channelNum; c++) {
                 int tc = initialBias;
                 int coeIndexVertBase = yy * kernelSizeH;
 
@@ -344,16 +311,14 @@ void ProcessNCHW(const std::vector<int>& boundsVert, const std::vector<int>& bou
                 int coeIndexHorizBase = xx * kernelSizeW;
 
                 // 纵向循环
-                for (int y = 0; y < heightBoundsEnd; y++)
-                {
+                for (int y = 0; y < heightBoundsEnd; y++) {
                     int sc = initialBias;
                     // 当前通道的起始位置 = 通道号 * 通道大小 + 行偏移 + 列偏移
                     int srcIndexBase =
                         c * srcChannelStride + (y + heightBoundsStart) * srcWidthStride + widthBoundsStart;
 
                     // 横向循环：同通道内相邻像素连续
-                    for (int x = 0; x < widthBoundsEnd; x++)
-                    {
+                    for (int x = 0; x < widthBoundsEnd; x++) {
                         const long coeHoriz = kernelCoeHorizNormalized[coeIndexHorizBase + x];
                         sc += srcPtr[srcIndexBase + x] * coeHoriz;
                     }
@@ -381,8 +346,7 @@ void ProcessNCHW(const std::vector<int>& boundsVert, const std::vector<int>& bou
  */
 void ResizeCalculateNHWC(const Tensor& src, Tensor& dst, int kernelSizeH, int kernelSizeW,
                          const std::vector<int>& boundsHoriz, const std::vector<double>& kernelCoefficientHoriz,
-                         const std::vector<int>& boundsVert, const std::vector<double>& kernelCoefficientVert)
-{
+                         const std::vector<int>& boundsVert, const std::vector<double>& kernelCoefficientVert) {
     // 从 Tensor 获取 shape 信息
     // NHWC: [N, H, W, C] -> indices: [0, 1, 2, 3]
     auto srcShape = src.Shape();
@@ -413,8 +377,7 @@ void ResizeCalculateNHWC(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
     auto& instance = ThreadPool::GetInstance();
 
     // 遍历每个 batch
-    for (size_t n = 0; n < batchNum; ++n)
-    {
+    for (size_t n = 0; n < batchNum; ++n) {
         // 计算当前 batch 的起始偏移
         uint8_t* srcPtr = srcBasePtr + n * srcBatchStride;
         uint8_t* dstPtr = dstBasePtr + n * dstBatchStride;
@@ -424,8 +387,7 @@ void ResizeCalculateNHWC(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
         int rowsPerThread = static_cast<int>(dstHeight) / static_cast<int>(threadNum);
         int extraRows = static_cast<int>(dstHeight) % static_cast<int>(threadNum);
 
-        for (size_t t = 0; t < threadNum; ++t)
-        {
+        for (size_t t = 0; t < threadNum; ++t) {
             // 计算每个线程处理的行范围
             int startRow = static_cast<int>(t) * rowsPerThread;
             int endRow = (t == threadNum - 1) ? (startRow + rowsPerThread + extraRows) : (startRow + rowsPerThread);
@@ -451,8 +413,7 @@ void ResizeCalculateNHWC(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
  */
 void ResizeCalculateNCHW(const Tensor& src, Tensor& dst, int kernelSizeH, int kernelSizeW,
                          const std::vector<int>& boundsHoriz, const std::vector<double>& kernelCoefficientHoriz,
-                         const std::vector<int>& boundsVert, const std::vector<double>& kernelCoefficientVert)
-{
+                         const std::vector<int>& boundsVert, const std::vector<double>& kernelCoefficientVert) {
     // 从 Tensor 获取 shape 信息
     // NCHW: [N, C, H, W] -> indices: [0, 1, 2, 3]
     auto srcShape = src.Shape();
@@ -483,8 +444,7 @@ void ResizeCalculateNCHW(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
     auto& instance = ThreadPool::GetInstance();
 
     // 遍历每个 batch
-    for (size_t n = 0; n < batchNum; ++n)
-    {
+    for (size_t n = 0; n < batchNum; ++n) {
         // 计算当前 batch 的起始偏移
         uint8_t* srcPtr = srcBasePtr + n * srcBatchStride;
         uint8_t* dstPtr = dstBasePtr + n * dstBatchStride;
@@ -494,8 +454,7 @@ void ResizeCalculateNCHW(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
         int rowsPerThread = static_cast<int>(dstHeight) / static_cast<int>(threadNum);
         int extraRows = static_cast<int>(dstHeight) % static_cast<int>(threadNum);
 
-        for (size_t t = 0; t < threadNum; ++t)
-        {
+        for (size_t t = 0; t < threadNum; ++t) {
             // 计算每个线程处理的行范围
             int startRow = static_cast<int>(t) * rowsPerThread;
             int endRow = (t == threadNum - 1) ? (startRow + rowsPerThread + extraRows) : (startRow + rowsPerThread);
@@ -510,8 +469,7 @@ void ResizeCalculateNCHW(const Tensor& src, Tensor& dst, int kernelSizeH, int ke
 
 }  // namespace
 
-namespace Acc
-{
+namespace Acc {
 /**
  * @brief Resize 算子入口
  * @param opCtx 算子上下文，包含输入输出张量及目标尺寸
@@ -522,8 +480,7 @@ namespace Acc
  * 3. 计算 Bicubic 插值系数 (PreComputeCoefficient)
  * 4. 调用对应的 ResizeCalculate 函数执行并行计算
  */
-ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx)
-{
+ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx) {
     std::vector<int> boundsHoriz;                // 横向边界: {xmin, validWidth} * dstWidth
     std::vector<double> kernelCoefficientHoriz;  // 横向插值系数 (double)
     std::vector<int> boundsVert;                 // 纵向边界: {ymin, validHeight} * dstHeight
@@ -538,8 +495,7 @@ ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx)
     auto dstShape = dst.Shape();
 
     // 检查张量维度: Resize 只支持 4D 张量
-    if (srcShape.size() != 4 || dstShape.size() != 4)
-    {
+    if (srcShape.size() != 4 || dstShape.size() != 4) {
         LogDebug << "Resize only supports 4D tensors, src shape size: " << srcShape.size()
                  << ", dst shape size: " << dstShape.size();
         return ERR_INVALID_PARAM;
@@ -549,10 +505,8 @@ ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx)
     // 根据 Tensor 的 Format 属性判断数据布局
     bool isNCHW = (src.Format() == TensorFormat::NCHW);
 
-    try
-    {
-        if (isNCHW)
-        {
+    try {
+        if (isNCHW) {
             // NCHW 格式: shape[N, C, H, W]
             // srcShape[1] = C (通道), srcShape[2] = H (高), srcShape[3] = W (宽)
             size_t srcHeight = srcShape[INDEX_TWO];
@@ -561,9 +515,7 @@ ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx)
             PreComputeCoefficient(srcWidth, opCtx.resizedW, kernelSizeW, boundsHoriz, kernelCoefficientHoriz);
             ResizeCalculateNCHW(src, dst, kernelSizeH, kernelSizeW, boundsHoriz, kernelCoefficientHoriz, boundsVert,
                                 kernelCoefficientVert);
-        }
-        else
-        {
+        } else {
             // NHWC 格式: shape[N, H, W, C]
             // srcShape[1] = H (高), srcShape[2] = W (宽), srcShape[3] = C (通道)
             size_t srcHeight = srcShape[INDEX_ONE];
@@ -573,9 +525,7 @@ ErrorCode CPUAccelerator::Resize(ResizeContext& opCtx)
             ResizeCalculateNHWC(src, dst, kernelSizeH, kernelSizeW, boundsHoriz, kernelCoefficientHoriz, boundsVert,
                                 kernelCoefficientVert);
         }
-    }
-    catch (const std::exception& e)
-    {
+    } catch (const std::exception& e) {
         LogDebug << "There is a problem with the thread pool used in ResizeOnCpu."
                  << GetErrorInfo(ERR_INVALID_THREAD_POOL_STATUST);
         ret = ERR_INVALID_THREAD_POOL_STATUST;

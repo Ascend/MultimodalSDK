@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: File utils file.
  * Author: ACC SDK
  * Create: 2025
@@ -21,24 +16,25 @@
  */
 #include "acc/utils/FileUtils.h"
 
-#include <cstring>
-#include <fstream>
-#include <filesystem>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+
 #include "acc/ErrorCode.h"
-#include "acc/utils/LogImpl.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/LogImpl.h"
 namespace fs = std::filesystem;
 
 namespace {
 constexpr int FILE_PATH_MAX = 4096;
 constexpr mode_t FILE_MODE = 0640;
-} // namespace
+}  // namespace
 
 namespace Acc {
-bool CheckFileExtension(const char* path, const char* suffix)
-{
+bool CheckFileExtension(const char* path, const char* suffix) {
     // return if file is NULL or suffix is NULL
     if (!path || !suffix) {
         LogError << "Invalid file path, input file path or target suffix is nullptr.";
@@ -71,8 +67,7 @@ bool CheckFileExtension(const char* path, const char* suffix)
     return (*a == '\0') && (*b == '\0');
 }
 
-bool CheckFileOpen(const char* path, std::ifstream& file)
-{
+bool CheckFileOpen(const char* path, std::ifstream& file) {
     fs::path normPath = fs::absolute(path).lexically_normal();
     file.open(normPath, std::ios::binary | std::ios::ate);
     if (!file.is_open()) {
@@ -82,8 +77,7 @@ bool CheckFileOpen(const char* path, std::ifstream& file)
     return true;
 }
 
-bool CheckAndGetFileSize(std::ifstream& file, size_t maxFileSize, int64_t& fileSize)
-{
+bool CheckAndGetFileSize(std::ifstream& file, size_t maxFileSize, int64_t& fileSize) {
     // get file size
     std::streampos pos = file.tellg();
     fileSize = (pos < 0) ? 0 : static_cast<int64_t>(pos);
@@ -102,8 +96,7 @@ bool CheckAndGetFileSize(std::ifstream& file, size_t maxFileSize, int64_t& fileS
     return true;
 }
 
-ErrorCode ReadFile(const char* path, std::vector<uint8_t>& data, size_t maxFileSize)
-{
+ErrorCode ReadFile(const char* path, std::vector<uint8_t>& data, size_t maxFileSize) {
     // open file
     std::ifstream file;
     if (!CheckFileOpen(path, file)) {
@@ -125,8 +118,7 @@ ErrorCode ReadFile(const char* path, std::vector<uint8_t>& data, size_t maxFileS
     return SUCCESS;
 }
 
-bool CheckFilePath(const std::string& path)
-{
+bool CheckFilePath(const std::string& path) {
     if (path.empty()) {
         LogError << "Check file path failed. The path is empty.";
         return false;
@@ -157,8 +149,7 @@ bool CheckFilePath(const std::string& path)
     return true;
 }
 
-bool CheckFileOwner(const std::string& path)
-{
+bool CheckFileOwner(const std::string& path) {
     struct stat fileStat;
     // get file state information
     if (stat(path.c_str(), &fileStat) != 0) {
@@ -175,8 +166,7 @@ bool CheckFileOwner(const std::string& path)
     return true;
 }
 
-bool CheckFilePermission(const std::string& path, const mode_t mode)
-{
+bool CheckFilePermission(const std::string& path, const mode_t mode) {
     struct stat buf;
     int ret = stat(path.c_str(), &buf);
     if (ret != 0) {
@@ -200,8 +190,7 @@ bool CheckFilePermission(const std::string& path, const mode_t mode)
     return true;
 }
 
-bool IsFileValid(const char* path)
-{
+bool IsFileValid(const char* path) {
     if (!path) {
         LogError << "The file is invalid, check file path failed.";
         return false;
@@ -221,4 +210,4 @@ bool IsFileValid(const char* path)
     }
     return true;
 }
-} // namespace Acc
+}  // namespace Acc

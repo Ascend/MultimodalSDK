@@ -1,19 +1,14 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-14 9:00:00
@@ -27,8 +22,7 @@
 namespace acclib {
 namespace accdata {
 
-AccDataErrorCode ExternalSource::Run(Workspace &ws)
-{
+AccDataErrorCode ExternalSource::Run(Workspace &ws) {
     auto errCode = AccDataErrorCode::H_OK;
     auto &spec = GetSpec();
     if (ws.NumOutput() != spec.NumOutput()) {
@@ -52,8 +46,7 @@ AccDataErrorCode ExternalSource::Run(Workspace &ws)
     return AccDataErrorCode::H_OK;
 }
 
-AccDataErrorCode ExternalSource::Feed(std::shared_ptr<TensorList> data, bool copy)
-{
+AccDataErrorCode ExternalSource::Feed(std::shared_ptr<TensorList> data, bool copy) {
     auto errCode = AccDataErrorCode::H_OK;
     auto input = mInputs.GetFree();
     if (copy) {
@@ -65,9 +58,9 @@ AccDataErrorCode ExternalSource::Feed(std::shared_ptr<TensorList> data, bool cop
     }
     mInputs.PushBack(input);
     return AccDataErrorCode::H_OK;
-} // namespace accdata
-} // namespace acclib
+}  // namespace accdata
+}  // namespace accdata
 
 ACCDATA_REGISTER_OPERATOR(ExternalSource, acclib::accdata::ExternalSource);
 
-}
+}  // namespace acclib

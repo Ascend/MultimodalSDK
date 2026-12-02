@@ -14,6 +14,8 @@ extend-select = [
 # 只开高价值规则，关闭所有洁癖规则
 # ================================
 [tool.pylint]
+# The native bindings are generated during the ARM build and absent in the lint checkout.
+ignored-modules = ["accdata.backend", "mm.acc._impl.acc"]
 reports = false
 score = false
 max-line-length = 120

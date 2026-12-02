@@ -1,19 +1,19 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * -------------------------------------------------------------------------
+ *  This file is part of the MultimodalSDK project.
+ * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ *
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *           http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * @Description:
  * @Version: 1.0
  * @Date: 2025-2-17 16:00:00
@@ -26,10 +26,10 @@
 
 #include <array>
 
+#include "common/balance.h"
 #include "operator/operator.h"
 #include "pipeline/workspace/workspace.h"
 #include "tensor/tensor_image.h"
-#include "common/balance.h"
 
 namespace acclib {
 namespace accdata {
@@ -38,7 +38,7 @@ constexpr double CENTER_ALIGN_PARAM = 0.5;
 constexpr int ROW_CNT = 2;  // bilinear计算,两个临时数组,分别存放源坐标y1、y2两行上的像素值
 constexpr int CALC_2_ROW_GAP = 2;  // 此轮与上一轮目标行映射到源图中的四行无重叠,上下数组需要重新计算
 constexpr int CALC_1_ROW_GAP = 1;  // 此轮与上一轮目标行映射到源图存在重叠,上一轮的下像素值可用作此轮的上像素值
-constexpr int LEFT_UPPER = 0;     // bicubic插值方式坐标
+constexpr int LEFT_UPPER = 0;  // bicubic插值方式坐标
 constexpr int CURR_PIX = 1;
 constexpr int RIGHT_LOWER = 2;
 constexpr int RIGHT_LOWER2 = 3;
@@ -57,8 +57,7 @@ struct CalcPixParams {
 
 template <typename T>
 void CalcPixBilinear(CalcPixParams<T> param, std::array<std::vector<T>, 2ULL> lambdas,
-                     std::array<std::vector<int>, 2ULL> iws, const T* srcPtr, T* dstPtr, AccDataErrorCode &errCode)
-{
+                     std::array<std::vector<int>, 2ULL> iws, const T* srcPtr, T* dstPtr, AccDataErrorCode& errCode) {
     T* space4UpperLowerValue = reinterpret_cast<T*>(aligned_alloc(256, param.tw * ROW_CNT * sizeof(T)));
     if (space4UpperLowerValue == nullptr) {
         ACCDATA_ERROR("In torch bilinar alloc space failed.");
@@ -66,7 +65,7 @@ void CalcPixBilinear(CalcPixParams<T> param, std::array<std::vector<T>, 2ULL> la
         return;
     }
 
-    T* c0 = space4UpperLowerValue;  // 存放上方像素值的数组,数组长度为tw
+    T* c0 = space4UpperLowerValue;             // 存放上方像素值的数组,数组长度为tw
     T* c1 = space4UpperLowerValue + param.tw;  // 存放下方像素值
 
     for (uint64_t idx = param.range.begin; idx < static_cast<uint64_t>(param.range.end); idx++) {
@@ -80,7 +79,7 @@ void CalcPixBilinear(CalcPixParams<T> param, std::array<std::vector<T>, 2ULL> la
         // 计算目标像素对应源图像的垂直方向像素点位置
         for (uint64_t oh = param.cropOffsetY; oh < static_cast<uint64_t>(param.cropOffsetY + param.th); ++oh) {
             T fh = std::max((oh + CENTER_ALIGN_PARAM) * param.heightScale - CENTER_ALIGN_PARAM, 0.0);
-            int ih0 = static_cast<int>(fh);  // 上方像素坐标,取计算出的点的整数部分
+            int ih0 = static_cast<int>(fh);             // 上方像素坐标,取计算出的点的整数部分
             int ih1 = std::min(ih0 + 1, param.sh - 1);  // 下方像素坐标,防越界
             T h0lambda = 1.0 - (fh - ih0);  // 插值权重,线性计算x点像素值 = 左侧值 * h0lambda + 右侧值 * h1lambda
             T h1lambda = 1.0 - h0lambda;
@@ -125,8 +124,7 @@ void CalcPixBilinear(CalcPixParams<T> param, std::array<std::vector<T>, 2ULL> la
  */
 template <typename T>
 AccDataErrorCode TorchBilinear(const Tensor& src, Tensor& dst, int rh, int rw, int th, int tw, image::Meta& inputMeta,
-                               Workspace& ws)
-{
+                               Workspace& ws) {
     auto errCode = AccDataErrorCode::H_OK;
     // 中心裁剪，计算从图像左边缘到裁剪区域左边缘的距离，/2以左右对称
     int cropOffsetX = (rw - tw) / 2;
@@ -137,12 +135,12 @@ AccDataErrorCode TorchBilinear(const Tensor& src, Tensor& dst, int rh, int rw, i
     int sh = static_cast<int>(inputMeta.Height());
     int sw = static_cast<int>(inputMeta.Width());
 
-    std::vector<int> iw0(tw);  // 左侧像素索引
-    std::vector<int> iw1(tw);  // 右侧像素索引
+    std::vector<int> iw0(tw);     // 左侧像素索引
+    std::vector<int> iw1(tw);     // 右侧像素索引
     std::vector<T> w0lambda(tw);  // 与左侧邻域像素插值权重
     std::vector<T> w1lambda(tw);  // 与右侧邻域像素插值权重
 
-    T widthScale = static_cast<T>(sw) / static_cast<T>(rw);  // 水平方向缩放系数
+    T widthScale = static_cast<T>(sw) / static_cast<T>(rw);   // 水平方向缩放系数
     T heightScale = static_cast<T>(sh) / static_cast<T>(rh);  // 垂直方向缩放系数
 
     // ow设置为uint64_t，以避免溢出问题，下面的for循环也是一样的
@@ -150,10 +148,10 @@ AccDataErrorCode TorchBilinear(const Tensor& src, Tensor& dst, int rh, int rw, i
         int iw = cropOffsetX + ow;
         // 计算目标像素对应源图像的水平方向像素点位置
         T fw = std::max((iw + CENTER_ALIGN_PARAM) * widthScale - CENTER_ALIGN_PARAM, 0.0);
-        iw0[ow] = static_cast<int>(fw);  // 左侧像素坐标，取计算出的点的整数部分
+        iw0[ow] = static_cast<int>(fw);           // 左侧像素坐标，取计算出的点的整数部分
         iw1[ow] = std::min(iw0[ow] + 1, sw - 1);  // 右侧像素坐标，防止越界
-        w0lambda[ow] = 1.0 - (fw - iw0[ow]);  // 计算与左侧邻域像素插值权重
-        w1lambda[ow] = 1.0 - w0lambda[ow];  // 计算与右侧邻域像素插值权重
+        w0lambda[ow] = 1.0 - (fw - iw0[ow]);      // 计算与左侧邻域像素插值权重
+        w1lambda[ow] = 1.0 - w0lambda[ow];        // 计算与右侧邻域像素插值权重
     }
 
     auto srcPtr = src.RawDataPtr<T>();
@@ -171,7 +169,7 @@ AccDataErrorCode TorchBilinear(const Tensor& src, Tensor& dst, int rh, int rw, i
         }
 
         auto task = [sw, sh, tw, th, heightScale, channels, cropOffsetY, iw0, iw1, w0lambda, w1lambda, srcPtr, dstPtr,
-                range](int id, AccDataErrorCode &errCode) {
+                     range](int id, AccDataErrorCode& errCode) {
             CalcPixBilinear({sw, sh, tw, th, cropOffsetY, heightScale, channels, range}, {w0lambda, w1lambda},
                             {iw0, iw1}, srcPtr, dstPtr, errCode);
         };
@@ -184,10 +182,7 @@ AccDataErrorCode TorchBilinear(const Tensor& src, Tensor& dst, int rh, int rw, i
     return AccDataErrorCode::H_OK;
 }
 
-inline int Clip(int x, int a, int b)
-{
-    return x >= a ? (x < b ? x : b - 1) : a;
-}
+inline int Clip(int x, int a, int b) { return x >= a ? (x < b ? x : b - 1) : a; }
 
 /*
  * 双三次卷积权重公式: w(x) = (a+2)|x|^3-(a+3)|x|^2+1    |x|<=1,
@@ -198,8 +193,7 @@ inline int Clip(int x, int a, int b)
  * 入参coeffs:长度为4的数组，存储当前行/列的权重
  */
 template <typename T>
-inline void InterpolateCubic(T x, T* coeffs)
-{
+inline void InterpolateCubic(T x, T* coeffs) {
     const float a = -0.75f;  // 平滑参数
     // i'-1列和j'-1行像素到映射点距离为x+1,符合公式a|x’|^3-5a|x‘|^2+8a|x’|-4a,此处x'=x+1,下方同理
     coeffs[0] = ((a * (x + 1) - 5 * a) * (x + 1) + 8 * a) * (x + 1) - 4 * a;
@@ -215,8 +209,7 @@ struct T4 {
 
 template <typename T>
 void CalcPixBicubic(CalcPixParams<T> param, std::array<std::vector<int>, 4> iws, std::vector<T4<T>> scaleX,
-                    const T* srcPtr, T* dstPtr, AccDataErrorCode &errCode = AccDataErrorCode::H_OK)
-{
+                    const T* srcPtr, T* dstPtr) {
     for (int idx = param.range.begin; idx < param.range.end; idx++) {
         int s = idx / param.channels;
         int c = idx % param.channels;
@@ -266,9 +259,9 @@ void CalcPixBicubic(CalcPixParams<T> param, std::array<std::vector<int>, 4> iws,
             }
 
             for (int ow = 0; ow < param.tw; ++ow) {
-                dpPtr[(oh - param.cropOffsetY) * param.tw + ow] = scaleY.values[LEFT_UPPER] * c0[ow] +
-                      scaleY.values[CURR_PIX] * c1[ow] + scaleY.values[RIGHT_LOWER] * c2[ow] +
-                      scaleY.values[RIGHT_LOWER2] * c3[ow];
+                dpPtr[(oh - param.cropOffsetY) * param.tw + ow] =
+                    scaleY.values[LEFT_UPPER] * c0[ow] + scaleY.values[CURR_PIX] * c1[ow] +
+                    scaleY.values[RIGHT_LOWER] * c2[ow] + scaleY.values[RIGHT_LOWER2] * c3[ow];
             }
         }
     }
@@ -287,8 +280,7 @@ void CalcPixBicubic(CalcPixParams<T> param, std::array<std::vector<int>, 4> iws,
  */
 template <typename T>
 AccDataErrorCode TorchBicubic(const Tensor& src, Tensor& dst, int rh, int rw, int th, int tw, image::Meta& inputMeta,
-                              Workspace& ws)
-{
+                              Workspace& ws) {
     auto errCode = AccDataErrorCode::H_OK;
     int cropOffsetX = (rw - tw) / 2;  // 中心裁剪，计算从图像左边缘到裁剪区域左边缘的距离，/2以左右对称
     int cropOffsetY = (rh - th) / 2;
@@ -310,8 +302,8 @@ AccDataErrorCode TorchBicubic(const Tensor& src, Tensor& dst, int rh, int rw, in
     for (int ow = 0; ow < tw; ++ow) {
         int iw = cropOffsetX + ow;
         T fw = (iw + CENTER_ALIGN_PARAM) * widthScale - CENTER_ALIGN_PARAM;  // 目标像素点在源图对应点水平坐标
-        int fw1 = std::min(static_cast<int>(floorf(fw)), sw - 1);  // 向下取整并防超出源图范围
-        T lambda = std::min(fw - fw1, static_cast<T>(1));  // 映射点到取整点的距离
+        int fw1 = std::min(static_cast<int>(floorf(fw)), sw - 1);            // 向下取整并防超出源图范围
+        T lambda = std::min(fw - fw1, static_cast<T>(1));                    // 映射点到取整点的距离
         iw0[ow] = Clip(fw1 - 1, 0, sw);  // 水平坐标分别取左1，右1，右2和fw1当前所在坐标,防止越界
         iw1[ow] = Clip(fw1, 0, sw);
         iw2[ow] = Clip(fw1 + 1, 0, sw);
@@ -334,9 +326,9 @@ AccDataErrorCode TorchBicubic(const Tensor& src, Tensor& dst, int rh, int rw, in
         }
 
         auto task = [range, sw, sh, tw, th, channels, srcPtr, dstPtr, cropOffsetY, heightScale, scaleX, iw0, iw1, iw2,
-                iw3](int id, AccDataErrorCode &errCode) {
-            CalcPixBicubic({sw, sh, tw, th, cropOffsetY, heightScale, channels, range}, {iw0, iw1, iw2, iw3}, scaleX,
-                           srcPtr, dstPtr, errCode);
+                     iw3](int, AccDataErrorCode&) {
+            CalcPixBicubic<T>({sw, sh, tw, th, cropOffsetY, heightScale, channels, range}, {iw0, iw1, iw2, iw3}, scaleX,
+                              srcPtr, dstPtr);
         };
 
         ws.GetThreadPool().AddTask(task);

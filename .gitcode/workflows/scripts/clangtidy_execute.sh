@@ -1,4 +1,14 @@
 #!/bin/bash
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# MultimodalSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 set -e
 serviceName=$1
 
@@ -15,20 +25,20 @@ while IFS= read -r raw_line <&3 || [[ -n "${raw_line}" ]]; do
 done
 exec 3<&-
 
-# 过滤只保留源码文件传入检测
+# 收集仍存在的 C/C++ 源文件和头文件，交给 clang-tidy hook。
 CHECK_ARRAY=()
 for file in "${FILE_ARRAY[@]}"; do
-    if [[ "${file}" =~ [.](cpp|cc|cxx|c)$ ]]; then
+    if [[ "${file}" =~ [.](h|hpp|cpp|cc|cxx|c)$ && -f "${serviceName}/${file}" ]]; then
         CHECK_ARRAY+=("${file}")
     fi
 done
 
 if [[ ${#CHECK_ARRAY[@]} -eq 0 ]]; then
-    echo "INFO: 本次变更没有 .cpp / .cc / .cxx / .c 文件，无需代码检查，脚本退出"
+    echo "INFO: 本次变更没有可检查的 C/C++ 源文件或头文件"
     exit 0
 fi
 
-echo "===== 开始安装clang与pre-commit并执行静态检测 ====="
+echo "===== 开始安装 clang-tidy 并执行静态检测 ====="
 ARCH=$(uname -m)
 echo "检测到架构: ${ARCH}"
 
@@ -53,19 +63,9 @@ mkdir -p clang-tools
 # 解压
 tar -Jxf "${PKG_NAME}" -C ./clang-tools --strip-components=1
 
-# PATH
-export PATH=$PATH:${ATOMGIT_WORKSPACE}/clang-tools/bin
+export CLANG_TIDY="${ATOMGIT_WORKSPACE}/clang-tools/bin/clang-tidy"
+"${CLANG_TIDY}" --version
 
-# 验证
-clang-tidy --version
-
-
-python3 -m pip install --upgrade pre-commit
-echo "===== precommit ====="
-python3 -m pre_commit --version
-cd ./${serviceName}
-echo "待检测C/C++源文件总数：${#CHECK_ARRAY[@]}"
-# cat ./pre-commit/clang-tidy-run.sh
-dos2unix ./pre-commit/*.sh
-echo "实际传参：${CHECK_ARRAY[@]}"
-bash ./pre-commit/clang-tidy-run.sh ${CHECK_ARRAY[@]}
+cd "./${serviceName}"
+echo "待检测 C/C++ 文件总数：${#CHECK_ARRAY[@]}"
+bash ./pre-commit/clang-tidy-run.sh "${CHECK_ARRAY[@]}"
