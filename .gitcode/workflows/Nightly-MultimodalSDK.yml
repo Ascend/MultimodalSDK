@@ -10,13 +10,6 @@ env:
   servicename: "MultimodalSDK"
   Version: "26.3.0"
 
-permissions:
-  project: read
-  repository: read
-  id-token: write
-  pr: write
-  note: write
-
 stages:
   stage_prepare:
     name: prepare
@@ -61,6 +54,9 @@ stages:
     select: selected_by_default
     jobs:
       Build_nightly_image:
+        permissions:
+          repository: read
+          id-token: write
         name: Build_nightly_image
         uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v1.0.1
         with:
@@ -85,6 +81,9 @@ stages:
     select: selected_by_default
     jobs:
       Publish_latest:
+        permissions:
+          repository: read
+          id-token: write
         runs-on: [self-hosted, buildkitTest]
         env:
           DOCKER_CONFIG: /home/user/.docker
@@ -116,6 +115,9 @@ stages:
     select: selected_by_default
     jobs:
       Test_nightly_smoke:
+        permissions:
+          repository: read
+          id-token: write
         name: Test_nightly_smoke
         uses: .gitcode/workflows/.version_nightly_smoke.yml
         with:
