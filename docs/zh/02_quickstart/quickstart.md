@@ -163,7 +163,7 @@ docker rm multimodal_container
 | vLLM 推理框架集成 | [patcher](../05_api/patcher.md) |
 | API 完整参考 | [功能函数参考](../05_api/function_reference.md) |
 
-# 常见问题速查
+## 常见问题速查
 
 | 现象 | 处理方式 |
 | -- | -- |

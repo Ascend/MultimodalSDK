@@ -116,7 +116,7 @@ If the image does not have the built-in `/data/test.jpg`, download the test imag
 
 ```bash
 mkdir -p /data
-wget --tries=3 --timeout=30 --waitretry=5 -O /data/test.jpg https://raw.atomgit.com/Ascend/MultimodalSDK/blobs/f1f648b7a8b8a67c7509b3425a89f743bbf59563/dog_1920_1080.jpg
+wget --tries=3 --timeout=30 --waitretry=5 -O /data/test.jpg https://raw.gitcode.com/Ascend/MultimodalSDK/blobs/f1f648b7a8b8a67c7509b3425a89f743bbf59563/dog_1920_1080.jpg
 ```
 
 > [!NOTE]
@@ -163,7 +163,7 @@ docker rm multimodal_container
 | vLLM inference framework integration | [Patcher](../05_api/patcher.md) |
 | Complete API reference | [Function Reference](../05_api/function_reference.md) |
 
-# Common Issues Quick Reference
+## Common Issues Quick Reference
 
 | Symptom | Solution |
 | -- | -- |

@@ -49,7 +49,7 @@ Multimodal SDK provides the following installation methods: offline installation
 
 **Preparation**
 
-Download the Multimodal SDK package (Ascend-mindxsdk-multimodal_{version}_linux-aarch64.run) from [Multimodal SDK Releases](https://atomgit.com/Ascend/MultimodalSDK/releases), where `{version}` is the SDK version number (for example, 26.2.0).
+Download the Multimodal SDK package (Ascend-mindxsdk-multimodal_{version}_linux-aarch64.run) from [Multimodal SDK Releases](https://gitcode.com/Ascend/MultimodalSDK/releases), where `{version}` is the SDK version number (for example, 26.2.0).
 
 The following commands use `${MMSDK_PACKAGE}` to represent the file name of the downloaded `.run` package. Set it according to the actual file name, for example:
 
@@ -96,7 +96,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh   # Default path, change it b
    mkdir -p /home/work/Mind_SDK
    ```
 
-6. Go to the path where the Multimodal SDK package resides, and run the following commands to install Multimodal SDK (for installation path constraints, see [Appendix > Installation Command Parameters](#table-install-params)).
+6. Go to the path where the Multimodal SDK package resides, and run the following commands to install Multimodal SDK (for installation path constraints, see [Installation Command Parameters](#table-install-params)).
 
    **Specify the installation path** (using `/home/work/Mind_SDK` as an example):
 
@@ -110,7 +110,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh   # Default path, change it b
    ./${MMSDK_PACKAGE} --install
    ```
 
-   Common optional parameters: `--quiet` (quiet mode, used together with `--install`) and `--version` (query the version). For complete parameter details, see [Installation Command Parameters](#table-install-params).
+   Common optional parameters: `--quiet` (quiet mode, used with `--install` or `--upgrade`) and `--version` (query the version). For complete parameter details, see [Installation Command Parameters](#table-install-params).
 
 <a id="installation-verification"></a>
 
@@ -221,32 +221,30 @@ If you only need to use the `mm` package in a Python environment, you can skip t
 
 **Preparation**
 
-You can obtain the `multimodalsdk-*.whl` compatible with the SDK version in any of the following ways:
+Download the `Wheel` package (`multimodalsdk-*.whl`) for your SDK version directly from [Multimodal SDK Releases](https://gitcode.com/Ascend/MultimodalSDK/releases).
 
-1. **Download from the Release page**: Obtain the `Wheel` file of the same version as the `run` package from [Multimodal SDK Releases](https://atomgit.com/Ascend/MultimodalSDK/releases) (if it is provided with the release).
-2. **Extract from the `run` package**:
+If you already have the 26.2.0 `.run` package in an offline environment, you can extract the same Wheel from it. From the directory containing the package, extract the files to a new subdirectory and use the `multimodalsdk-*.whl` file there:
 
-   ```bash
-   ./${MMSDK_PACKAGE} --noexec --extract=/tmp/mmsdk_extract
-   find /tmp/mmsdk_extract -name 'multimodalsdk-*.whl'
-   ```
+```bash
+bash ./Ascend-mindxsdk-multimodal_26.2.0_linux-aarch64.run --noexec --extract=./mmsdk_extract
+```
 
-3. **Build it yourself**: After you complete the source code build according to [CONTRIBUTING.md](../../../CONTRIBUTING.md), obtain the generated `multimodalsdk-*.whl` in the `MultimodalSDK/dist/` directory.
+To build the `Wheel` package from source, follow [CONTRIBUTING.md](../../../CONTRIBUTING.md). The build writes `multimodalsdk-*.whl` to `MultimodalSDK/dist/`. For offline installation, obtain the installation dependencies in advance. For an offline build, also obtain the source code and build dependencies.
 
 **Installation Steps**
 
 1. Confirm that the CANN environment variables are loaded (see the preceding description).
 2. Confirm that the Python dependencies listed in [Installing Dependencies](#installing-dependencies) are installed.
-3. Install the `Wheel` package (replace `multimodalsdk-1.0.0-py3-none-any.whl` with the actual file name):
+3. Install the `Wheel` package (replace `multimodalsdk-x.x.x-py3-none-any.whl` with the actual file name):
 
    ```bash
-   pip3 install /path/to/multimodalsdk-1.0.0-py3-none-any.whl
+   pip3 install /path/to/multimodalsdk-x.x.x-py3-none-any.whl
    ```
 
    If an old version already exists in the environment, you can force a reinstallation:
 
    ```bash
-   pip3 install --force-reinstall --no-deps /path/to/multimodalsdk-1.0.0-py3-none-any.whl
+   pip3 install --force-reinstall --no-deps /path/to/multimodalsdk-x.x.x-py3-none-any.whl
    ```
 
    > [!NOTE]
@@ -324,7 +322,7 @@ Before the upgrade, confirm that a complete Multimodal SDK installation exists a
 
 ### Upgrading the `Wheel` Package
 
-1. Obtain the new `Wheel` package ([Multimodal SDK Releases](https://atomgit.com/Ascend/MultimodalSDK/releases)).
+1. Obtain the new `Wheel` package ([Multimodal SDK Releases](https://gitcode.com/Ascend/MultimodalSDK/releases)).
 2. Load the CANN environment variables.
 3. Run the upgrade command (replace `multimodalsdk-x.x.x-py3-none-any.whl` with the actual file name):
 
@@ -360,7 +358,7 @@ The default installation directory structure of Multimodal SDK is `{install-path
    ls -l uninstall.sh
    ```
 
-      If the script does not have the executable permission:
+   If the script does not have the executable permission:
 
    ```bash
    chmod u+x uninstall.sh

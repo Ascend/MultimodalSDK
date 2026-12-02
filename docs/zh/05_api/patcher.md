@@ -75,13 +75,13 @@ Multimodal SDK 历史上针对 **vllm-ascend** 各版本提供过不同的 patch
 设置好环境变量之后，**直接使用原生的 `vllm serve` 命令即可**，无需任何额外 SDK 侧参数。例如，启用 SCC + 预处理加速运行 Qwen3-VL-8B-Instruct：
 
 ```bash
+# --allowed-local-media-path 指定 vLLM 可读取本地图片和视频的目录。
 MM_SCC_RATE=0.5 \
 MM_SCC_TAU=0.95 \
 MM_SCC_EPSILON=0.05 \
 MM_SCC_MAX_TOKENS_PER_ITEM=8192 \
 MM_PREPROCESSOR=true \
 MM_MEDIA_IO=true \
-# allowed-local-media-path是允许上传图片、视频的路径
 vllm serve /models/Qwen3-VL-8B-Instruct \
     --host 0.0.0.0 \
     --port 9000 \
