@@ -1,6 +1,6 @@
 # 功能函数参考
 
-## mm.Tensor
+## `mm.Tensor`
 
 本文档适用于 Multimodal SDK 最新发布版本。接口异常通常以 `ValueError`、`TypeError`、`RuntimeError` 或 `ImportError` 抛出，错误码处理建议请参见[附录 - 错误码](../06_references/appendix.md#错误码)。
 
@@ -10,13 +10,13 @@ Tensor 类将被用于承载任意模态的通用数据，实现通用数据的�
 
 |属性名|类型|说明|备注|
 |--|--|--|--|
-|device|str|Tensor 所在设备。|默认为"cpu"。|
-|dtype|DataType|Tensor 数据类型。|默认为 DataType.FLOAT32。|
+|device|str|Tensor 所在设备。|默认为`"cpu"`。|
+|dtype|DataType|Tensor 数据类型。|默认为 `DataType.FLOAT32`。|
 |shape|list|Tensor 的维度信息。|默认为空 list。|
-|format|TensorFormat|Tensor 数据排布类型。|默认为 TensorFormat.ND。|
+|format|TensorFormat|Tensor 数据排布类型。|默认为 `TensorFormat.ND`。|
 |nbytes|int|Tensor 数据占用字节数。|默认为 0。|
 
-### Tensor.set_format
+### `Tensor.set_format`
 
 **功能描述**
 
@@ -42,7 +42,7 @@ tensor = Tensor()
 tensor.set_format(TensorFormat.ND)
 ```
 
-### Tensor.clone
+### `Tensor.clone`
 
 **功能描述**
 
@@ -68,7 +68,7 @@ tensor = Tensor()
 tensor_new = tensor.clone()
 ```
 
-### Tensor.from_numpy
+### `Tensor.from_numpy`
 
 **功能描述**
 
@@ -84,16 +84,16 @@ def from_numpy(nd_array: numpy.ndarray) -> Tensor:
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|nd_array|numpy.ndarray|必选|输入的 dtype 支持 int8、uint8 和 float32 数据类型；输入 numpy.ndarray 需为行主序，内存必须连续。|
+|nd_array|numpy.ndarray|必选|输入的 dtype 支持 int8、uint8 和 float32 数据类型；输入 `numpy.ndarray` 需为行主序，内存必须连续。|
 
 **返回值说明**
 
 |数据类型|说明|
 |--|--|
-|Tensor|通过 numpy.ndarray 创建的 Tensor 实例。|
+|Tensor|通过 `numpy.ndarray` 创建的 Tensor 实例。|
 
 >[!NOTE]
->构造后的 Tensor 对象与 numpy.ndarray 共享数据，数据的生命周期由 numpy.ndarray 对象维护。
+>构造后的 Tensor 对象与 `numpy.ndarray` 共享数据，数据的生命周期由 `numpy.ndarray` 对象维护。
 
 **示例**
 
@@ -105,7 +105,7 @@ arr = np.zeros((1024, 768, 3), dtype=np.uint8)
 tensor = Tensor.from_numpy(arr)
 ```
 
-### Tensor.numpy
+### `Tensor.numpy`
 
 **功能描述**
 
@@ -125,7 +125,7 @@ numpy()-> np.ndarray
 
 >[!NOTE]
 >
->- Tensor 对象转换为 numpy.ndarray 对象，转换后的 numpy.ndarray 与 Tensor 共享数据，数据的生命周期由 Tensor 对象维护。
+>- Tensor 对象转换为 `numpy.ndarray` 对象，转换后的 `numpy.ndarray` 与 Tensor 共享数据，数据的生命周期由 Tensor 对象维护。
 >- Tensor 所处的 device 必须为 CPU。
 
 **示例**
@@ -139,11 +139,11 @@ tensor = Tensor.from_numpy(arr)
 arr_new = tensor.numpy()
 ```
 
-### Tensor.from_torch
+### `Tensor.from_torch`
 
 **功能描述**
 
-将 torch.Tensor 张量转化为 Tensor 对象。
+将 `torch.Tensor` 张量转化为 Tensor 对象。
 
 **函数原型**
 
@@ -155,16 +155,16 @@ def from_torch(torch_tensor: torch.Tensor) -> Tensor:
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|torch_tensor|torch.Tensor|必选|输入的 dtype 支持 int8、uint8 和 float32 数据类型；输入 torch.Tensor 需为行主序，内存必须连续；输入 torch.Tensor 的 Device 必须在 CPU 上。|
+|torch_tensor|torch.Tensor|必选|输入的 dtype 支持 int8、uint8 和 float32 数据类型；输入 `torch.Tensor` 需为行主序，内存必须连续；输入 `torch.Tensor` 的 Device 必须在 CPU 上。|
 
 **返回值说明**
 
 |数据类型|说明|
 |--|--|
-|Tensor|通过 torch.Tensor 创建的 Tensor 对象。|
+|Tensor|通过 `torch.Tensor` 创建的 Tensor 对象。|
 
 >[!NOTE]
->构造后的 Tensor 对象与 torch.Tensor 共享数据，数据的生命周期由 torch.Tensor 对象维护。
+>构造后的 Tensor 对象与 `torch.Tensor` 共享数据，数据的生命周期由 `torch.Tensor` 对象维护。
 
 **示例**
 
@@ -176,11 +176,11 @@ tensor = torch.zeros((1024, 768, 3), dtype=torch.uint8)
 mm_tensor = Tensor.from_torch(tensor)
 ```
 
-### Tensor.torch
+### `Tensor.torch`
 
 **功能描述**
 
-将 Tensor 对象转化为 torch.Tensor 张量。
+将 Tensor 对象转化为 `torch.Tensor` 张量。
 
 **函数原型**
 
@@ -192,11 +192,11 @@ torch()-> torch.Tensor
 
 |数据类型|说明|
 |--|--|
-|torch.Tensor|转换后的 torch.Tensor 张量。|
+|torch.Tensor|转换后的 `torch.Tensor` 张量。|
 
 >[!NOTE]
 >
->- Tensor 对象转换为 torch.Tensor 对象，转换后的 torch.Tensor 与 Tensor 共享数据，数据的生命周期由 Tensor 对象维护。
+>- Tensor 对象转换为 `torch.Tensor` 对象，转换后的 `torch.Tensor` 与 Tensor 共享数据，数据的生命周期由 Tensor 对象维护。
 >- Tensor 所处的 device 必须为 CPU。
 
 **示例**
@@ -210,11 +210,11 @@ mm_tensor = Tensor.from_torch(tensor)
 torch_tensor = mm_tensor.torch()
 ```
 
-### Tensor.normalize
+### `Tensor.normalize`
 
 **功能描述**
 
-Tensor 类成员函数，使用均值和标准差对当前对象进行归一化。给定 n 个通道的均值：\(mean\[1\],...,mean\[n\]\)和标准差：\(std\[1\],...,std\[n\]\)，此变换将对当前对象的每个通道进行归一化，即 output\[channel\] = \(src\[channel\] - mean\[channel\]\) / std\[channel\]，其中 src 为当前 Tensor 对象。
+Tensor 类成员函数，使用均值和标准差对当前对象进行归一化。给定 `n` 个通道的均值：(`mean[1], ..., mean[n]`)和标准差：(`std[1], ..., std[n]`)，此变换将对当前对象的每个通道进行归一化，即 `output[channel] = (src[channel] - mean[channel]) / std[channel]`，其中 `src` 为当前 Tensor 对象。
 
 **函数原型**
 
@@ -256,7 +256,7 @@ std = [0.1, 0.1, 0.1]
 dst_mm_tensor = mm_tensor.normalize(mean, std)
 ```
 
-## mm.Image
+## `mm.Image`
 
 Image 类将被用于承载图像数据，实现通用图像的创建、管理以及数据复制等操作。
 
@@ -264,15 +264,15 @@ Image 类将被用于承载图像数据，实现通用图像的创建、管理�
 
 |属性名|类型|说明|
 |--|--|--|
-|device|str|Image 所在设备。仅支持 cpu。|
-|dtype|DataType|Image 数据类型。仅支持 DataType.UINT8。|
+|device|str|Image 所在设备。仅支持 `cpu`。|
+|dtype|DataType|Image 数据类型。仅支持 `DataType.UINT8`。|
 |size|list|Image 的大小。|
 |format|ImageFormat|Image 数据图像格式。|
 |nbytes|int|Image 数据占用字节数。|
 |height|int|Image 的高度。|
 |width|int|Image 的宽度。|
 
-### Image.open
+### `Image.open`
 
 **功能描述**
 
@@ -288,8 +288,8 @@ open(path:str | bytes, device:str | bytes = b'cpu')
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|path|str \| bytes|必选|输入的路径必须是有效的，且长度不超过 4096，路径中不能包含软链接，大小不能超过 1GB，且文件权限不得超过 640，User/Group/Others 的权限分别不得超过 6、4、0。且文件后缀应为 jpg 或 jpeg；输入的图像必须是 jpg 和 jpeg 中的一种且宽和高均应在[10,8192]区间内；目前通过 Image.open 构建的仅为 RGB。|
-|device|str \| bytes|可选|设备类型，目前只支持 cpu 且默认为 cpu。|
+|path|str \| bytes|必选|输入的路径必须是有效的，且长度不超过 4096，路径中不能包含软链接，大小不能超过 1GB，且文件权限不得超过 640，User/Group/Others 的权限分别不得超过 6、4、0。且文件后缀应为 jpg 或 jpeg；输入的图像必须是 jpg 和 jpeg 中的一种且宽和高均应在[10,8192]区间内；目前通过 `Image.open` 构建的仅为 RGB。|
+|device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
 **返回值说明**
 
@@ -304,7 +304,7 @@ from mm import Image
 img = Image.open("/home/test.jpg", "cpu")
 ```
 
-### Image.from_numpy
+### `Image.from_numpy`
 
 **功能描述**
 
@@ -326,16 +326,16 @@ from_numpy(
 |--|--|--|--|
 |nd_array|numpy.ndarray|必选|输入的 Numpy 数组。需满足以下条件：输入的 dtype 仅支持 uint8 数据类型，输入 Numpy 数组维度必须为 3，不能为空；输入三维数组时 RGB 和 BGR 图像格式对应数组形状必须为[H, W, 3]；BGR_PLANAR 和 RGB_PLANAR 图像格式对应数组形状必须为[3, H, W]；输入 Numpy 数组各元素数值范围为[0, 255]，且为行主序，内存必须连续；宽和高均应在[10,8192]区间内。 |
 |image_format|ImageFormat|必选|图像格式，支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，输入的类型需与 numpy 的数据维度对应。|
-|device|str \| bytes|可选|设备类型，目前只支持 cpu 且默认为 cpu。|
+|device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
 **返回值说明**
 
 |数据类型|说明|
 |--|--|
-|Image|通过 numpy.ndarray 创建的 Image 实例。|
+|Image|通过 `numpy.ndarray` 创建的 Image 实例。|
 
 >[!NOTE]
->构造后的 Image 对象与 numpy.ndarray 共享数据，数据的生命周期由 numpy.ndarray 对象维护。
+>构造后的 Image 对象与 `numpy.ndarray` 共享数据，数据的生命周期由 `numpy.ndarray` 对象维护。
 
 **示例**
 
@@ -347,7 +347,7 @@ arr = np.zeros((1024, 768, 3), dtype=np.uint8)
 img = Image.from_numpy(arr, ImageFormat.RGB, "cpu")
 ```
 
-### Image.numpy
+### `Image.numpy`
 
 **功能描述**
 
@@ -368,7 +368,7 @@ numpy()-> numpy.ndarray
 >[!NOTE]
 >
 >- 输出 ndarray 形状根据图像格式决定：
-> 当 Image 实例对象格式为 RGB 和 BGR 时为\[H, W, 3\]；当 format 为 RGB_PLANAR 和 BGR_PLANAR 时为\[3, H, W\]。
+> 当 Image 实例对象格式为 RGB 和 BGR 时为\[H, W, 3\]；当 `format` 为 RGB_PLANAR 和 BGR_PLANAR 时为\[3, H, W\]。
 >- Image 所处的 device 必须为 CPU。
 
 **示例**
@@ -381,11 +381,11 @@ img = Image.open("/home/test.jpg", "cpu")
 arr = img.numpy()
 ```
 
-### Image.from_torch
+### `Image.from_torch`
 
 **功能描述**
 
-将 torch.Tensor 转化为 Image 实例。
+将 `torch.Tensor` 转化为 Image 实例。
 
 **函数原型**
 
@@ -402,17 +402,17 @@ from_torch(
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
 |torch_tensor|torch.Tensor|必选|输入的 pytorch 张量。需满足：dtype 仅支持 uint8；维度必须为 3；RGB/BGR 形状为 [H, W, 3]，PLANAR 格式为 [3, H, W]；数值范围 [0, 255]，行主序且内存连续，设备在 cpu 上；宽高均在 [10, 8192] 区间内。|
-|image_format|ImageFormat|必选|支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，需与 torch.Tensor 的数据维度对应。|
-|device|str \| bytes|可选|设备类型，目前只支持 cpu 且默认为 cpu。|
+|image_format|ImageFormat|必选|支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，需与 `torch.Tensor` 的数据维度对应。|
+|device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
 >[!NOTE]
->构造后的 Image 对象与 torch.Tensor 共享数据，数据的生命周期由 torch.Tensor 对象维护。
+>构造后的 Image 对象与 `torch.Tensor` 共享数据，数据的生命周期由 `torch.Tensor` 对象维护。
 
 **返回值说明**
 
 |数据类型|说明|
 |--|--|
-|Image|通过 torch.Tensor 创建的 Image 实例。|
+|Image|通过 `torch.Tensor` 创建的 Image 实例。|
 
 **示例**
 
@@ -424,11 +424,11 @@ tensor = torch.zeros((1024, 768, 3), dtype=torch.uint8)
 img = Image.from_torch(tensor, ImageFormat.RGB, "cpu")
 ```
 
-### Image.torch
+### `Image.torch`
 
 **功能描述**
 
-将 Image 实例对象转换为 torch Tensor 张量。
+将 Image 实例对象转换为 `torch.Tensor` 张量。
 
 **函数原型**
 
@@ -445,7 +445,7 @@ torch()-> torch.Tensor
 >[!NOTE]
 >
 >- 输出 Tensor 形状根据图像格式决定：
-> 当 Image 实例对象 format 为 RGB 和 BGR 时为\[H, W, 3\]，当 format 为 BGR_PLANAR 和 RGB_PLANAR 时为\[3, H, W\]。
+> 当 Image 实例对象 `format` 为 RGB 和 BGR 时为\[H, W, 3\]，当 `format` 为 BGR_PLANAR 和 RGB_PLANAR 时为\[3, H, W\]。
 >- Image 所处的 device 必须为 CPU。
 
 **示例**
@@ -458,7 +458,7 @@ img = Image.open("/home/test.jpg", "cpu")
 tensor = img.torch()
 ```
 
-### Image.from_pillow
+### `Image.from_pillow`
 
 **功能描述**
 
@@ -474,7 +474,7 @@ from_pillow(pillow_image: PIL.Image.Image) -> Image
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|pillow_image|PIL.Image.Image|必选|输入 Pillow Image 对象，且其 mode 属性仅支持"L"（灰度图）、"RGB"（RGB 图像）和"RGBA"（包含透明度的 RGB 图像）。|
+|pillow_image|PIL.Image.Image|必选|输入 Pillow Image 对象，且其 `mode` 属性仅支持`"L"`（灰度图）、`"RGB"`（RGB 图像）和`"RGBA"`（包含透明度的 RGB 图像）。|
 
 **返回值说明**
 
@@ -494,7 +494,7 @@ img_pil = PImage.fromarray(img_np[0])
 img_mm = Image.from_pillow(img_pil)
 ```
 
-### Image.pillow
+### `Image.pillow`
 
 **功能描述**
 
@@ -514,8 +514,8 @@ pillow()-> PIL.Image.Image
 
 >[!NOTE]
 >
->- 输出 PIL.Image.Image dtype 需与 Image 实例对象保持一致，当前仅支持 uint8。
->- 输出 PIL 的 Image 实例对象 mode 为"RGB"。
+>- 输出 `PIL.Image.Image` dtype 需与 Image 实例对象保持一致，当前仅支持 uint8。
+>- 输出 PIL 的 Image 实例对象 `mode` 为`"RGB"`。
 >- Image 所处的 device 必须为 CPU。
 
 **示例**
@@ -529,7 +529,7 @@ img = Image.from_pillow(pillow_image)
 pillow_image_new = img.pillow()
 ```
 
-### Image.clone
+### `Image.clone`
 
 **功能描述**
 
@@ -555,7 +555,7 @@ img = Image.open("/home/test.jpg", "cpu")
 img_copy = img.clone()
 ```
 
-### Image.resize
+### `Image.resize`
 
 **功能描述**
 
@@ -571,7 +571,7 @@ resize(size: Tuple[int, int], interpolation: Interpolation, device_mode: DeviceM
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|size|Tuple[int, int]|必选|resize 之后的图像宽高。size 需为两维，第 1 维是 width，第 2 维是 height，且宽和高均应在[10, 8192]区间内。|
+|size|Tuple[int, int]|必选|resize 之后的图像宽高。`size` 需为两维，第 1 维是 `width`，第 2 维是 `height`，且宽和高均应在[10, 8192]区间内。|
 |interpolation|Interpolation|必选|resize 插值算法，当前仅支持 BICUBIC。|
 |device_mode|DeviceMode|可选|resize 运行的模式，当前仅支持 CPU。|
 
@@ -592,7 +592,7 @@ img = Image.open("/home/test.jpg", "cpu")
 img_resize = img.resize((10, 10), Interpolation.BICUBIC, DeviceMode.CPU)
 ```
 
-### Image.crop
+### `Image.crop`
 
 **功能描述**
 
@@ -608,8 +608,8 @@ crop(top: int, left: int, height: int, width: int, device_mode: DeviceMode = Dev
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|top|int|必选|裁剪的上起始坐标。从 0 取值，(top+height)不能超过原图高度。|
-|left|int|必选|裁剪的左起始坐标。从 0 取值，(left+width)不能超过原图宽度。|
+|top|int|必选|裁剪的上起始坐标。从 0 取值，`(top+height)`不能超过原图高度。|
+|left|int|必选|裁剪的左起始坐标。从 0 取值，`(left+width)`不能超过原图宽度。|
 |height|int|必选|裁剪区域高度，范围为[10, 原图高度-top]。|
 |width|int|必选|裁剪区域宽度，范围为[10, 原图宽度-left]。|
 |device_mode|DeviceMode|可选|crop 运行的模式，当前仅支持 CPU。|
@@ -631,7 +631,7 @@ img = Image.open("/home/test.jpg", "cpu")
 img_crop = img.crop(10, 10, 10, 10, DeviceMode.CPU)
 ```
 
-### Image.to_tensor
+### `Image.to_tensor`
 
 **功能描述**
 
@@ -639,7 +639,7 @@ img_crop = img.crop(10, 10, 10, 10, DeviceMode.CPU)
 
 >[!NOTE]
 >当前仅支持图像格式为 RGB 或 BGR，数据格式为 UINT8，各元素值范围在\[0,255\]。
->输出的 Tensor 实例数据类型默认为 DataType.FLOAT32。
+>输出的 Tensor 实例数据类型默认为 `DataType.FLOAT32`。
 
 **函数原型**
 
@@ -672,7 +672,7 @@ dst_tensor = img.to_tensor(TensorFormat.NCHW, DeviceMode.CPU)
 
 用户注册日志级别与日志回调函数。
 
-### register_log_conf
+### `register_log_conf`
 
 日志注册函数。
 
@@ -686,8 +686,8 @@ register_log_conf(min_level: LogLevel, callback: Callable[[LogLevel, str, str, i
 
 |参数名|类型|可选/必选|说明|
 |--|--|--|--|
-|min_level|LogLevel|必选|最小日志级别，只有大于等于该级别的日志才会输出。不允许传入 None。|
-|callback|Callable[[LogLevel, str, str, int, str], None]|必选|日志回调函数，传入 None 时使用内部默认的日志输出函数。|
+|min_level|LogLevel|必选|最小日志级别，只有大于等于该级别的日志才会输出。不允许传入 `None`。|
+|callback|Callable[[LogLevel, str, str, int, str], None]|必选|日志回调函数，传入 `None` 时使用内部默认的日志输出函数。|
 
 >[!NOTE]
 >在日志回调函数中抛异常会触发 C++侧抛出异常，引起程序 coredump，建议在回调中捕获异常并处理。
@@ -701,7 +701,7 @@ def custom_log_handler(level: LogLevel, file: str, func: str, line: int, msg: st
 register_log_conf(LogLevel.ERROR, custom_log_handler)
 ```
 
-## mm.video_decode
+## `mm.video_decode`
 
 **功能描述**
 
@@ -718,7 +718,7 @@ def video_decode(video_path: str | bytes, device: str | bytes, frame_indices: se
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
 |video_path|str \| bytes|必选|解码视频路径，当前仅支持 mp4 格式文件，分辨率支持 480P-4K。|
-|device|str \| bytes|必选|解码设备，当前仅支持 cpu。|
+|device|str \| bytes|必选|解码设备，当前仅支持 `cpu`。|
 |frame_indices|set|可选|期望解码的视频帧 ID。|
 |sample_num|int|可选|期望解码后获取的总帧数。|
 
@@ -732,7 +732,7 @@ def video_decode(video_path: str | bytes, device: str | bytes, frame_indices: se
 >
 >- 期望解码的视频帧 ID 取值范围为\[0, 视频总帧数-1\)，默认为空集合，参数优先级高于期望解码后获取的总帧数。该参数意为目标解码的帧 ID 集合。
 >- 期望解码后获取的总帧数取值范围为\(0, 视频总帧数\]，默认值为 -1，最终解码 ID 集合为通过视频帧总数计算等间隔抽取。
->- 若 frame_indices 和 sample_num 均未指定，会返回失败。
+>- 若 `frame_indices` 和 `sample_num` 均未指定，会返回失败。
 >- 分辨率支持说明：目前支持的视频帧宽高为\[480, 480\] - \[4096, 4096\]。
 >- 输入的路径必须是有效的，且长度不超过 4096，路径中不能包含软链接，且文件权限不得超过 640，User/Group/Others 的权限分别不得超过 6、4、0。
 
@@ -747,11 +747,11 @@ mm_images = video_decode(file_path, "cpu", set(), 32)
 
 <a id="mmnormalize"></a>
 
-## mm.normalize
+## `mm.normalize`
 
 **功能描述**
 
-使用均值和标准差对 Tensor 对象进行归一化。给定 n 个通道的均值：\(mean\[1\],...,mean\[n\]\)和标准差：\(std\[1\],...,std\[n\]\)，此变换将对输入 Tensor 对象的每个通道进行归一化，即 output\[channel\] = \(src\[channel\] - mean\[channel\]\) / std\[channel\]。
+使用均值和标准差对 Tensor 对象进行归一化。给定 `n` 个通道的均值：(`mean[1], ..., mean[n]`)和标准差：(`std[1], ..., std[n]`)，此变换将对输入 Tensor 对象的每个通道进行归一化，即 `output[channel] = (src[channel] - mean[channel]) / std[channel]`。
 
 **函数原型**
 
@@ -796,7 +796,7 @@ dst_mm_tensor = normalize(mm_tensor, mean, std, DeviceMode.CPU)
 
 <a id="mmload_audio"></a>
 
-## mm.load_audio
+## `mm.load_audio`
 
 **功能描述**
 
@@ -844,9 +844,9 @@ batch_from_directory = load_audio(audio_directory)
 
 <a id="mmbaseframeselector"></a>
 
-## mm.BaseFrameSelector
+## `mm.BaseFrameSelector`
 
-基于文本-图像匹配的关键帧选择器抽象基类，封装模型初始化、特征提取、边界定位、输入校验和相似度计算等公共能力。该类不可直接实例化，需通过子类 KRangFrameSelector 或 KFrameSelector 使用。
+基于文本-图像匹配的关键帧选择器抽象基类，封装模型初始化、特征提取、边界定位、输入校验和相似度计算等公共能力。该类不可直接实例化，需通过子类 `KRangFrameSelector` 或 `KFrameSelector` 使用。
 
 ### BaseFrameSelector 属性列表
 
@@ -854,13 +854,15 @@ batch_from_directory = load_audio(audio_directory)
 |--|--|--|
 |model_path|str|CLIP 模型权重路径。|
 |device_id|int|NPU 设备索引。|
-|model_type|str|模型类型，取值为"clip"（英文）或"cn_clip"（中文）。|
+|model_type|str|模型类型，取值为`"clip"`（英文）或`"cn_clip"`（中文）。|
 |batch_size|int|图像特征提取批次大小，默认为 64。|
 |similar_threshold|float|文本-图像相似度衰减阈值，相似度低于（最大相似度 - 该值）的帧将被过滤。默认为 0.025。|
 |image_similar_threshold|float|图像相似度梯度阈值，用于场景边界检测，相邻帧间余弦相似度梯度超过该值时判定为场景切换。默认为 0.015。|
 |image_size|tuple|输入图像缩放尺寸，需与模型训练尺寸一致。默认为(672, 672)。|
 
-### BaseFrameSelector.__init__
+<a id="baseframeselectorinit"></a>
+
+### `BaseFrameSelector.__init__`
 
 **功能描述**
 
@@ -878,17 +880,17 @@ __init__(model_path: str, device_id: int, model_type: str = "clip", similar_thre
 |--|--|--|--|
 |model_path|str|必选|CLIP 模型权重路径，必须为非空字符串，且指向有效的目录。|
 |device_id|int|必选|NPU 设备索引，必须为整数。|
-|model_type|str|可选|模型类型，取值为"clip"（英文）或"cn_clip"（中文），默认为"clip"。|
+|model_type|str|可选|模型类型，取值为`"clip"`（英文）或`"cn_clip"`（中文），默认为`"clip"`。|
 |similar_threshold|float|可选|文本-图像相似度衰减阈值，取值范围为[0, 1]，默认为 0.025。|
 |image_similar_threshold|float|可选|图像相似度梯度阈值，用于场景边界检测，取值范围为[0, 1]，默认为 0.015。|
 |image_size|tuple|可选|输入图像缩放尺寸，形如(width, height)，宽高取值范围为[10, 8192]，默认为(672, 672)。|
 
 >[!NOTE]
 >
->- BaseFrameSelector 为抽象类，不可直接实例化，需通过子类 KRangFrameSelector 或 KFrameSelector 创建实例。
->- model_path 所指向的目录必须存在，且目录权限不能高于 750，目录属主必须与当前用户一致。
+>- `BaseFrameSelector` 为抽象类，不可直接实例化，需通过子类 `KRangFrameSelector` 或 `KFrameSelector` 创建实例。
+>- `model_path` 所指向的目录必须存在，且目录权限不能高于 750，目录属主必须与当前用户一致。
 
-### BaseFrameSelector.select_keyframes
+### `BaseFrameSelector.select_keyframes`
 
 **功能描述**
 
@@ -915,11 +917,11 @@ select_keyframes(query: str, frames: List[np.ndarray], sample_num: int, do_resam
 |--|--|
 |Tuple[List[int], List[np.ndarray]]|元组，包含关键帧索引列表和关键帧图像列表。|
 
-## mm.KRangFrameSelector
+## `mm.KRangFrameSelector`
 
-基于区间合并的关键帧选择器，继承自 BaseFrameSelector。定位与查询文本相关的连续场景区间，并在区间内自适应采样关键帧，适用于需要时序上下文的任务。
+基于区间合并的关键帧选择器，继承自 `BaseFrameSelector`。定位与查询文本相关的连续场景区间，并在区间内自适应采样关键帧，适用于需要时序上下文的任务。
 
-### KRangFrameSelector.select_keyframes
+### `KRangFrameSelector.select_keyframes`
 
 **功能描述**
 
@@ -957,11 +959,11 @@ frames = [np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8) for _ in ran
 indices, key_frames = selector.select_keyframes(query="a cat sitting on a sofa", frames=frames, sample_num=8, do_resample=True)
 ```
 
-## mm.KFrameSelector
+## `mm.KFrameSelector`
 
-离散关键帧选择器，继承自 BaseFrameSelector。选择与查询文本相关且视觉多样的离散关键帧，适用于需要视觉多样性的任务。
+离散关键帧选择器，继承自 `BaseFrameSelector`。选择与查询文本相关且视觉多样的离散关键帧，适用于需要视觉多样性的任务。
 
-### KFrameSelector.select_keyframes
+### `KFrameSelector.select_keyframes`
 
 **功能描述**
 
@@ -999,7 +1001,7 @@ frames = [np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8) for _ in ran
 indices, key_frames = selector.select_keyframes(query="a dog running in the park", frames=frames, sample_num=8)
 ```
 
-## mm.core.processor.resize_and_normalize
+## `mm.core.processor.resize_and_normalize`
 
 **功能描述**
 
@@ -1057,7 +1059,7 @@ out = resize_and_normalize(
 assert tuple(out.shape) == (4, 3, 224, 224)
 ```
 
-## mm.core.scc.scc_should_run
+## `mm.core.scc.scc_should_run`
 
 **功能描述**
 
@@ -1096,7 +1098,7 @@ scc_should_run(20000)             # False -- 超过默认阈值
 scc_should_run(20000, max_tokens_per_item=0)  # True -- 关闭阈值
 ```
 
-## mm.core.scc.scc_shrink
+## `mm.core.scc.scc_shrink`
 
 **功能描述**
 
@@ -1135,7 +1137,7 @@ scc_shrink(7,    0.1)  # 1
 scc_shrink(1024, 1.0)  # 1024
 ```
 
-## mm.core.scc.scc_compress_to_target
+## `mm.core.scc.scc_compress_to_target`
 
 **功能描述**
 
@@ -1161,7 +1163,7 @@ def scc_compress_to_target(
 |features|torch.Tensor|必选|输入 token 特征，`shape=(N, D)`，`dtype` 必须为 `bfloat16` / `float16` / `float32` 之一。|
 |k_target|int|必选|压缩后目标 token 数，必须满足 `1 <= k_target <= N`，且当 `num_frames > 1` 时 `k_target >= num_frames`。|
 |num_frames|int|可选|视频帧数；`1` 表示图像，`>1` 表示视频并按帧独立压缩。默认 `1`。|
-|tokens_per_frame|int|可选|每帧原始 token 数，仅在 num_frames > 1 且 tokens_per_frame > 0 时生效；此时若 num_frames * tokens_per_frame != N 会抛错。默认 0。|
+|tokens_per_frame|int|可选|每帧原始 token 数，仅在 `num_frames > 1` 且 `tokens_per_frame > 0` 时生效；此时若 `num_frames * tokens_per_frame != N` 会抛错。默认 0。|
 |tau|float|可选|余弦相似度阈值，`cos > tau` 的 token 视为同一 component；取值 `(0, 1]`。默认 `0.98`。|
 |epsilon|float|可选|近似 Union-Find 采样误差容忍度，仅 CPU 回退路径使用，`(0, 1)`。默认 `0.05`。|
 
@@ -1197,7 +1199,7 @@ compressed = scc_compress_to_target(
 assert compressed.shape == (128, 128)
 ```
 
-## mm.core.scc.set_uniform_true
+## `mm.core.scc.set_uniform_true`
 
 **功能描述**
 

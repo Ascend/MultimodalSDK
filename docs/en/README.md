@@ -16,6 +16,6 @@ Multimodal SDK accelerates the LLM inference preprocessing process by providing 
 | 04_user_guide | Examples and Guidance | user_guide.md | Provides reference examples for image, video, and audio processing. | [Examples and Guidance](./04_user_guide/user_guide.md) |
 | 05_api | API Reference | - | Introduces the API list and data type enumerations of Multimodal SDK. | [API Reference](./05_api/README.md) |
 | 06_references | References | - | Introduces the FAQ, supported error codes, environment variables, security hardening, and other content of Multimodal SDK. | [References](./06_references/_menu_references.md) |
-| - | Release Notes | release_notes.md | Briefly describes the updates in this version. | [Release Notes](./release_notes_mm.md) |
+| - | Release Notes | release_notes_mm.md | Briefly describes the updates in this version. | [Release Notes](./release_notes_mm.md) |
 | Resource (resource) | - | - | Provides resources such as the public network address of Multimodal SDK. | [Resource](./resource/) |
 | Figures (figures) | - | - | Provides the image files used by the documents in docs. | [Figures](./figures/) |

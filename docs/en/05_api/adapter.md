@@ -156,7 +156,7 @@ def preprocess(self,
 
 - **Single-frame video**: One image is considered a 1-frame video, and the types are the same as those for a single image.
 - **Single video** `SingleVideoInput`:
-  - `np.ndarray`: A 4-dimensional tensor with the shape [T, H, W, C], representing a T-frame video.
+  - `np.ndarray`: A 4-dimensional tensor with the shape `[T, H, W, C]`, representing a T-frame video.
   - `List[Union[np.ndarray, PIL.Image.Image, Image]]`: A list composed of frames, where each frame supports `np.ndarray`, PIL, or a Multimodal `Image`.
 - **Multiple videos**: `List[SingleVideoInput]`, where each element is a video.
 

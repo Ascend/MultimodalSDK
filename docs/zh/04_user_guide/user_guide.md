@@ -97,7 +97,7 @@ plt.show()
 
 <img src="../figures/user_guide_video_flow.svg" alt="视频处理流程" width="1200"/>
 
-1. 使用代码路径下的MultimodalSDK/AccSDK/test/data/videos/video_1min_30fps.mp4进行测试
+1. 克隆仓库并拉取测试数据。测试视频位于仓库根目录下的 `AccSDK/test/data/videos/video_1min_30fps.mp4`。
 
    ```bash
     git clone https://gitcode.com/Ascend/MultimodalSDK.git
@@ -134,7 +134,8 @@ plt.show()
 以下示例演示单音频文件加载与批量加载：
 
 <img src="../figures/user_guide_audio_flow.svg" alt="音频处理流程" width="1200"/>
-可以拷贝代码仓路径MultimodalSDK\AccSDK\test\data\audios文件夹下的文件进行测试，请不要拷贝空文件audio_empty.wav，拷贝后确保文件权限不高于 640。
+
+可以从仓库根目录下的 `AccSDK/test/data/audios` 复制音频文件进行测试。请跳过空文件 `audio_empty.wav`，并确保复制后的文件权限不高于 640。
 
 ```python
 from mm import load_audio

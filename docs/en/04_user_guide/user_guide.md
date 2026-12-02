@@ -97,7 +97,7 @@ The video decoding interface of Multimodal SDK supports two ways to set paramete
 
 <img src="../figures/user_guide_video_flow.svg" alt="Video processing process" width="1200"/>
 
-1. Use the file MultimodalSDK/AccSDK/test/data/videos/video_1min_30fps.mp4 in the code repository for testing.
+1. Clone the repository and fetch the test data. The sample video is at `AccSDK/test/data/videos/video_1min_30fps.mp4` relative to the repository root.
 
     ```bash
      git clone https://gitcode.com/Ascend/MultimodalSDK.git
@@ -134,7 +134,8 @@ The video decoding interface of Multimodal SDK supports two ways to set paramete
 The following example demonstrates how to load a single audio file and how to load audio in batches:
 
 <img src="../figures/user_guide_audio_flow.svg" alt="Audio processing process" width="1200"/>
-You can copy the files in MultimodalSDK\AccSDK\test\data\audios of the code repository for testing. Do not copy the empty file audio_empty.wav, and ensure that the permissions on the files are not higher than 640 after copying.
+
+You can copy test audio files from `AccSDK/test/data/audios` under the repository root. Skip the empty file `audio_empty.wav` and ensure that permissions on the copied files are no higher than 640.
 
 ```python
 from mm import load_audio

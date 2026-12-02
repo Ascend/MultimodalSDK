@@ -1024,21 +1024,21 @@ def resize_and_normalize(
 
 |Parameter|Data Type|Optional/Required|Description|
 |--|--|--|--|
-|frames|torch.Tensor|Required|Input 4D tensor. Its `shape` must be (N, 3, H, W) or (N, H, W, 3) (NCHW or NHWC), and its `dtype` must be `torch.uint8`.|
+|frames|torch.Tensor|Required|Input 4D tensor. Its `shape` must be `(N, 3, H, W)` or `(N, H, W, 3)` (NCHW or NHWC), and its `dtype` must be `torch.uint8`.|
 |height|int|Required|Target resize height in pixels. It must be > 0.|
 |width|int|Required|Target resize width in pixels. It must be > 0.|
-|image_mean|List[float]|Required|Per-channel normalization mean. Its length must be 3, each element must be in the range [0.0, 1.0], and a `ValueError` is thrown when an element is out of range.|
+|image_mean|List[float]|Required|Per-channel normalization mean. Its length must be 3, each element must be in the range `[0.0, 1.0]`, and a `ValueError` is thrown when an element is out of range.|
 |image_std|List[float]|Required|Per-channel normalization standard deviation. Its length must be 3, and all elements must be > 0.|
 
 **Returns**
 
 |Data Type|Description|
 |--|--|
-|torch.Tensor|Tensor after resize and normalize. The shape is (N, 3, height, width).|
+|torch.Tensor|Tensor after resize and normalize. The shape is `(N, 3, height, width)`.|
 
 **Exceptions**
 
-- `ValueError`: `frames` is not a 4D tensor or is not of the `uint8` type, height or width is not positive, the length of `image_mean` or `image_std` is not 3, an element of `image_mean` is outside [0.0, 1.0], an element of `image_std` is not positive, or the shape is neither NCHW nor NHWC.
+- `ValueError`: `frames` is not a 4D tensor or is not of the `uint8` type, height or width is not positive, the length of `image_mean` or `image_std` is not 3, an element of `image_mean` is outside `[0.0, 1.0]`, an element of `image_std` is not positive, or the shape is neither NCHW nor NHWC.
 
 **Example**
 
@@ -1074,7 +1074,7 @@ def scc_should_run(n: int, max_tokens_per_item: int = 8192) -> bool
 |Parameter|Data Type|Optional/Required|Description|
 |--|--|--|--|
 |n|int|Required|Number of input tokens of the current sample (a single image or a single video). It must be > 0.|
-|max_tokens_per_item|int|Optional|Heuristic threshold. When the number of tokens is less than or equal to this value, True is returned. A value of `<= 0` disables the check, and compression always runs. The default is 8192.|
+|max_tokens_per_item|int|Optional|Heuristic threshold. When the number of tokens is less than or equal to this value, True is returned. A value of `<= 0` disables the check, and compression always runs. The default is `8192`.|
 
 **Returns**
 
@@ -1113,7 +1113,7 @@ def scc_shrink(tokens_per_frame: int, ratio: float) -> int
 |Parameter|Data Type|Optional/Required|Description|
 |--|--|--|--|
 |tokens_per_frame|int|Required|Number of tokens of each frame before compression.|
-|ratio|float|Required|Compression ratio. It must be in (0, 1]. A value of 1.0 indicates no compression.|
+|ratio|float|Required|Compression ratio. It must be in `(0, 1]`. A value of 1.0 indicates no compression.|
 
 **Returns**
 
@@ -1123,7 +1123,7 @@ def scc_shrink(tokens_per_frame: int, ratio: float) -> int
 
 **Exceptions**
 
-- `ValueError`: `ratio` is not in (0, 1].
+- `ValueError`: `ratio` is not in `(0, 1]`.
 
 **Example**
 
@@ -1160,16 +1160,16 @@ def scc_compress_to_target(
 |--|--|--|--|
 |features|torch.Tensor|Required|Input token features. `shape=(N, D)`, and `dtype` must be one of `bfloat16`, `float16`, or `float32`.|
 |k_target|int|Required|Target number of tokens after compression. It must satisfy `1 <= k_target <= N`, and when `num_frames > 1`, `k_target >= num_frames`.|
-|num_frames|int|Optional|Number of video frames. `1` indicates an image, and `>1` indicates a video that is compressed independently by frame. The default is 1.|
+|num_frames|int|Optional|Number of video frames. `1` indicates an image, and `>1` indicates a video that is compressed independently by frame. The default is `1`.|
 |tokens_per_frame|int|Optional|Number of original tokens of each frame. It takes effect only when `num_frames > 1` and `tokens_per_frame > 0`. In this case, an error is thrown if `num_frames * tokens_per_frame != N`. The default is 0.|
-|tau|float|Optional|Cosine similarity threshold. Tokens with `cos > tau` are considered the same component. The value must be in (0, 1]. The default is 0.98.|
-|epsilon|float|Optional|Error tolerance of the approximate Union-Find sampling. It is used only in the CPU fallback path, and its value is in (0, 1). The default is 0.05.|
+|tau|float|Optional|Cosine similarity threshold. Tokens with `cos > tau` are considered the same component. The value must be in `(0, 1]`. The default is `0.98`.|
+|epsilon|float|Optional|Error tolerance of the approximate Union-Find sampling. It is used only in the CPU fallback path, and its value is in `(0, 1)`. The default is `0.05`.|
 
 **Returns**
 
 |Data Type|Description|
 |--|--|
-|torch.Tensor|Compressed features with the shape (k_target, D). The `dtype` is the same as that of the input.|
+|torch.Tensor|Compressed features with the shape `(k_target, D)`. The `dtype` is the same as that of the input.|
 
 **Exceptions**
 
@@ -1220,11 +1220,11 @@ def set_uniform_true(n: int, k: int) -> torch.Tensor
 
 |Data Type|Description|
 |--|--|
-|torch.Tensor|Tensor with the shape (n,) and `dtype=bool` that contains `k` `True` values. When multiple sampling points are rounded to the same index, that position is recorded only once.|
+|torch.Tensor|Tensor with the shape `(n,)` and `dtype=bool` that contains `k` `True` values. When multiple sampling points are rounded to the same index, that position is recorded only once.|
 
 **Exceptions**
 
-- `ValueError`: `n <= 0`, or `k` is not in (0, `n`].
+- `ValueError`: `n <= 0`, or `k` is not in `(0, n]`.
 
 **Example**
 

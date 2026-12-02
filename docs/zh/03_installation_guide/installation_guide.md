@@ -221,7 +221,13 @@ resize output shape: (500, 500, 3)
 
 **安装准备**
 
-请从 [Multimodal SDK Releases](https://gitcode.com/Ascend/MultimodalSDK/releases) 页面直接下载所需 SDK 版本的 `Wheel` 包（`multimodalsdk-*.whl`），无需下载 `run` 包或从中提取。
+请从 [Multimodal SDK Releases](https://gitcode.com/Ascend/MultimodalSDK/releases) 页面直接下载所需 SDK 版本的 `Wheel` 包（`multimodalsdk-*.whl`）。
+
+如果离线环境中已有 26.2.0 的 `.run` 包，也可以从中提取同一个 Wheel。在包所在目录执行以下命令，将文件解压到一个新的子目录，再使用其中的 `multimodalsdk-*.whl`：
+
+```bash
+bash ./Ascend-mindxsdk-multimodal_26.2.0_linux-aarch64.run --noexec --extract=./mmsdk_extract
+```
 
 开发或需自行构建 `Wheel` 包时，请参阅 [CONTRIBUTING.md](../../../CONTRIBUTING.md)，构建后可从 `MultimodalSDK/dist/` 获取生成的 `multimodalsdk-*.whl`。离线使用前请准备好安装依赖；如需离线构建，还须提前准备源码和构建依赖。
 
@@ -229,16 +235,16 @@ resize output shape: (500, 500, 3)
 
 1. 确认 CANN 环境变量已加载（见上方说明）。
 2. 确认[安装依赖说明](#安装依赖说明)所列 Python 依赖已安装。
-3. 安装 `Wheel` 包（将 `multimodalsdk-1.0.0-py3-none-any.whl` 替换为实际文件名）：
+3. 安装 `Wheel` 包（将 `multimodalsdk-x.x.x-py3-none-any.whl` 替换为实际文件名）：
 
    ```bash
-   pip3 install /path/to/multimodalsdk-1.0.0-py3-none-any.whl
+   pip3 install /path/to/multimodalsdk-x.x.x-py3-none-any.whl
    ```
 
    若环境中已存在旧版本，可强制重装：
 
    ```bash
-   pip3 install --force-reinstall --no-deps /path/to/multimodalsdk-1.0.0-py3-none-any.whl
+   pip3 install --force-reinstall --no-deps /path/to/multimodalsdk-x.x.x-py3-none-any.whl
    ```
 
    > [!NOTE]
@@ -352,7 +358,7 @@ Multimodal SDK 默认安装目录结构为 `{install-path}/multimodal/`，卸载
    ls -l uninstall.sh
    ```
 
-      若脚本没有可执行权限：
+   若脚本没有可执行权限：
 
    ```bash
    chmod u+x uninstall.sh
