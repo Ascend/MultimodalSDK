@@ -16,7 +16,7 @@ RUN export DEBIAN_FRONTEND=noninteractive && \
 
 RUN SWIG_VERSION=4.3.0 && \
     SWIG_SHA256=f7203ef796f61af986c70c05816236cbd0d31b7aa9631e5ab53020ab7804aa9e && \
-    curl -fsSL "https://downloads.sourceforge.net/project/swig/swig/swig-${SWIG_VERSION}/swig-${SWIG_VERSION}.tar.gz" -o swig.tgz && \
+    curl -fsSL "https://mirror-hk.koddos.net/blfs/conglomeration/swig/swig-${SWIG_VERSION}.tar.gz" -o swig.tgz && \
     echo "${SWIG_SHA256}  swig.tgz" | sha256sum -c - && \
     tar -xzf swig.tgz && \
     cd "swig-${SWIG_VERSION}" && \
