@@ -1,0 +1,31 @@
+project: Ascend/MultimodalSDK
+directories:
+- path: ./docs/
+  type: docs
+- path: ./examples/
+  type: examples
+- path: ./test/
+  type: test
+- path: ./MultimodalSDK/test/
+  type: test
+- path: ./docker/
+  type: packaging
+files:
+- path: ./README.md
+  type: docs
+- path: ./README_en.md
+  type: docs
+- path: ./CONTRIBUTING.md
+  type: docs
+- path: ./docker/OVERVIEW.md
+  type: docs
+- path: ./docker/OVERVIEW.zh.md
+  type: docs
+- path: ./docker/supported_tags.md
+  type: docs
+- path: ./LICENSE.md
+  type: docs
+- path: ./Third_Party_Open_Source_Software_Notice
+  type: docs
+- path: ./.version.ini
+  type: docs
