@@ -1,0 +1,127 @@
+name: Image-Build-pipeline_MultimodalSDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      multimodalsdk_branch:
+        description: 'MultimodalSDK 源码分支'
+        type: string
+        default: 'master_nightly'
+      image_version:
+        description: 'MultimodalSDK 版本号'
+        type: string
+        default: '26.2.0'
+      cann_version:
+        description: 'CANN 版本号'
+        type: string
+        default: '9.2.0'
+      torchnpu_version:
+        description: 'TORCHNPU 版本号'
+        type: string
+        default: '2.10.0.post4'
+      python_version:
+        description: 'Python 版本号'
+        type: string
+        default: '3.12'
+  # schedule
+
+env:
+  REPO_URL: https://gitcode.com/${{ atomgit.repository }}
+
+  # ---- 产物位置 ----
+  REGISTRY: 'swr.cn-north-4.myhuaweicloud.com'
+  IMAGE_ORG_REPO: 'atlas-release/multimodalsdk'
+
+  # ---- build context ----
+  BUILD_CONTEXT: 'docker'
+
+  # ---- 基础镜像 ----
+
+  # ---- 架构 ----
+
+  # buildkit-dev 默认 buildkitTest
+  RUNNER_LABEL: 'buildkitTest'
+
+  # ---- OIDC ----
+  OIDC_ACCOUNT_ID: '0d336831568090260fd5c01450729240'
+  OIDC_REGION: 'cn-north-4'
+  OIDC_PROVIDER: 'pta_swr_nightly'
+  OIDC_DURATION: '3600'
+
+stages:
+  stage_prepare:
+    name: PrepareParams
+    select: selected_by_default
+    jobs:
+      pre_env:
+        name: pre_env
+        runs-on: [ self-hosted, default, x86, cpu=2 ]
+        env:
+          MULTIMODALSDK_BRANCH: ${{ inputs.multimodalsdk_branch }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          CANN_VERSION: ${{ inputs.cann_version }}
+          TORCHNPU_VERSION: ${{ inputs.torchnpu_version }}
+          PYTHON_VERSION: ${{ inputs.python_version }}
+        outputs:
+          multimodalsdk_branch: ${{ steps.export.outputs.multimodalsdk_branch }}
+          image_version: ${{ steps.export.outputs.image_version }}
+          cann_version: ${{ steps.export.outputs.cann_version }}
+          torchnpu_version: ${{ steps.export.outputs.torchnpu_version }}
+          python_version: ${{ steps.export.outputs.python_version }}
+        steps:
+          - name: export-params
+            id: export
+            run: |
+              set -eu
+              output_file="$(printenv ATOMGIT_OUTPUT)"
+              printf 'multimodalsdk_branch=%s\n' "${MULTIMODALSDK_BRANCH}" >> "$output_file"
+              printf 'image_version=%s\n' "${IMAGE_VERSION}" >> "$output_file"
+              printf 'cann_version=%s\n' "${CANN_VERSION}" >> "$output_file"
+              printf 'torchnpu_version=%s\n' "${TORCHNPU_VERSION}" >> "$output_file"
+              printf 'python_version=%s\n' "${PYTHON_VERSION}" >> "$output_file"
+              printf 'resolved: branch=%s image=%s cann=%s torchnpu=%s py=%s\n' \
+                "${MULTIMODALSDK_BRANCH}" "${IMAGE_VERSION}" "${CANN_VERSION}" \
+                "${TORCHNPU_VERSION}" "${PYTHON_VERSION}"
+
+  stage_build:
+    name: ImageBuild
+    select: selected_by_default
+    jobs:
+      # ==================== 910b ====================
+      # ---- euler ----
+      euler_image_910b_arm:
+        name: euler_image_910b_arm
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        with:
+          dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.multimodalsdk_branch }}/docker/Dockerfile.910b.openEuler
+          harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-torch_npu${{ jobs.pre_env.outputs.torchnpu_version }}-910b-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}-aarch64
+          target_platforms: linux/arm64
+          runner_label: ${{ env.RUNNER_LABEL }}
+          harbor_registry: ${{ env.REGISTRY }}
+          harbor_image: ${{ env.IMAGE_ORG_REPO }}
+          build_context: ${{ env.BUILD_CONTEXT }}
+          oidc_account_id: ${{ env.OIDC_ACCOUNT_ID }}
+          region: ${{ env.OIDC_REGION }}
+          provider_name: ${{ env.OIDC_PROVIDER }}
+          audience: ${{ env.OIDC_PROVIDER }}
+          agency_name: ${{ env.OIDC_PROVIDER }}
+          duration_seconds: ${{ env.OIDC_DURATION }}
+
+      # ---- ubuntu ----
+      ubuntu_image_910b_arm:
+        name: ubuntu_image_910b_arm
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        with:
+          dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.multimodalsdk_branch }}/docker/Dockerfile.910b.ubuntu
+          harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-torch_npu${{ jobs.pre_env.outputs.torchnpu_version }}-910b-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}-aarch64
+          target_platforms: linux/arm64
+          runner_label: ${{ env.RUNNER_LABEL }}
+          harbor_registry: ${{ env.REGISTRY }}
+          harbor_image: ${{ env.IMAGE_ORG_REPO }}
+          build_context: ${{ env.BUILD_CONTEXT }}
+          oidc_account_id: ${{ env.OIDC_ACCOUNT_ID }}
+          region: ${{ env.OIDC_REGION }}
+          provider_name: ${{ env.OIDC_PROVIDER }}
+          audience: ${{ env.OIDC_PROVIDER }}
+          agency_name: ${{ env.OIDC_PROVIDER }}
+          duration_seconds: ${{ env.OIDC_DURATION }}
