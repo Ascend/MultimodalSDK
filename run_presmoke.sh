@@ -209,7 +209,10 @@ source "${INSTALL_PATH}/multimodal/script/set_env.sh"
 export PYTHONPATH="${PYTHONPATH}:$PRESMOKE_DIR"
 
 # presmoke docker image based on vllm-ascend:v0.23.0rc1
-pip3 install librosa -i https://repo.huaweicloud.com/repository/pypi/simple
+# librosa>=1.0 requires numpy>=2.1, which would upgrade numpy and break
+# the vllm-ascend/triton-ascend pins (numpy==1.26.4, scipy==1.13.1).
+pip3 install "librosa<1.0" "numpy==1.26.4" "scipy==1.13.1" "decorator==5.1.1" \
+    -i https://repo.huaweicloud.com/repository/pypi/simple
 
 # Run pytest
 TEST_PASSED=true
