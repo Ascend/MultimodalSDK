@@ -32,9 +32,13 @@ RUN mkdir /vllm-workspace/ && cd /vllm-workspace/ && \
     git clone --branch releases/v0.23.0 https://atomgit.com/GitHub_Trending/vl/vllm.git && \
     git clone --branch v0.23.0 https://gitcode.com/gh_mirrors/vl/vllm-ascend.git
 
-RUN cd /vllm-workspace/vllm && VLLM_TARGET_DEVICE=empty pip3 install -e  .
+# Install transformers before vllm. Otherwise installing vllm resolves the
+# newest transformers from the index, which pulls in the `kernels` package;
+# vllm-ascend later downgrades transformers to 5.5.4 but leaves `kernels`
+# installed, which can break inference.
+RUN pip3 install triton-ascend==3.2.1 transformers==5.5.4
 
-RUN pip3 install triton-ascend==3.2.1
+RUN cd /vllm-workspace/vllm && VLLM_TARGET_DEVICE=empty pip3 install -e  .
 
 RUN export SOC_VERSION="ascend910b1" && cd /vllm-workspace/vllm-ascend && source /usr/local/Ascend/ascend-toolkit/set_env.sh && pip3 install -e .
 
