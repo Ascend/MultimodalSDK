@@ -6,6 +6,8 @@ __pycache__/
 site/
 # CMake/Bear generated compile DB for clang-tidy (local only; do not commit)
 /compile_commands.json
+# Local gitleaks binary downloaded by .devcontainer/post-create.sh
+/gitleaks
 
 /makeself/
 /makeself_patch/
@@ -33,3 +35,4 @@ site/
 /MultimodalSDK/source/mm.egg-info/
 /MultimodalSDK/source/mm/acc/_impl/_acc.so
 /MultimodalSDK/source/mm/acc/_impl/acc.py
+/AccSDK/build_rel/

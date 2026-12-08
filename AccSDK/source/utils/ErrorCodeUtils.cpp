@@ -1,30 +1,26 @@
 /*
-* -------------------------------------------------------------------------
-*  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
-*
-* MultimodalSDK is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*
-*           http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-* See the Mulan PSL v2 for more details.
-* -------------------------------------------------------------------------
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * MultimodalSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  * Description: Error code utils.
  * Author: ACC SDK
  * Create: 2025
  * History: NA
  */
 #include "acc/utils/ErrorCodeUtils.h"
+
 #include <algorithm>
-#include <string>
-#include <sstream>
-#include <vector>
 #include <iomanip>
+#include <sstream>
+#include <string>
+#include <vector>
 namespace Acc {
 namespace {
 const size_t CODE_WIDTH = 8;
@@ -81,6 +77,12 @@ const std::string THIRD_PARTY_ERROR_INFO_STRING[] = {
         static_cast<uint32_t>(SubErrorCode::THIRD_PARTY_ERROR_BEGIN)] = "Inner functions execute failure",
     [static_cast<uint32_t>(SubErrorCode::ACC_DATA_PROPERTY_CONVERT_FAILURE) -
         static_cast<uint32_t>(SubErrorCode::THIRD_PARTY_ERROR_BEGIN)] = "Inner type convert failure",
+    [static_cast<uint32_t>(SubErrorCode::VDEC_INIT_FAILURE) -
+        static_cast<uint32_t>(SubErrorCode::THIRD_PARTY_ERROR_BEGIN)] = "VDEC hardware decode init failed",
+    [static_cast<uint32_t>(SubErrorCode::VDEC_DECODE_FAILURE) -
+        static_cast<uint32_t>(SubErrorCode::THIRD_PARTY_ERROR_BEGIN)] = "VDEC hardware decode failed",
+    [static_cast<uint32_t>(SubErrorCode::VDEC_RESOURCE_BUSY) -
+        static_cast<uint32_t>(SubErrorCode::THIRD_PARTY_ERROR_BEGIN)] = "VDEC hardware resource busy",
 };
 
 const std::string RUNTIME_ERROR_INFO_STRING[] = {
@@ -91,9 +93,8 @@ const std::string RUNTIME_ERROR_INFO_STRING[] = {
         static_cast<uint32_t>(SubErrorCode::RUNTIME_ERROR_BEGIN)] = "Invalid thread pool status",
 };
 
-template<typename T>
-uint32_t GetArrayLen(const T& arr)
-{
+template <typename T>
+uint32_t GetArrayLen(const T& arr) {
     return (sizeof(arr) / sizeof(arr[0]));
 }
 
@@ -111,8 +112,7 @@ const std::pair<const std::string*, uint32_t> ERROR_TYPE_TO_ERROR_INFO[] = {
                                                          GetArrayLen(RUNTIME_ERROR_INFO_STRING)},
 };
 
-void ReplaceInvalidChar(std::string& text)
-{
+void ReplaceInvalidChar(std::string& text) {
     for (auto& filter : INVALID_CHAR) {
         if (text.find(filter) == std::string::npos) {
             continue;
@@ -130,8 +130,7 @@ void ReplaceInvalidChar(std::string& text)
     }
 }
 
-std::string GetErrorCodeInfo(const ErrorCode errorCode)
-{
+std::string GetErrorCodeInfo(const ErrorCode errorCode) {
     if (errorCode == SUCCESS) {
         return "Success";
     }
@@ -147,10 +146,9 @@ std::string GetErrorCodeInfo(const ErrorCode errorCode)
     retInfo = (codeOffset < ERROR_TYPE_TO_ERROR_INFO[errorType].second) ? typeArr[codeOffset] : retInfo;
     return retInfo;
 }
-} // namespace
+}  // namespace
 
-std::string GetErrorInfo(ErrorCode err, std::string callingFuncName)
-{
+std::string GetErrorInfo(ErrorCode err, std::string callingFuncName) {
     std::stringstream errorInfo;
     errorInfo << " (";
     // add calling function information
@@ -170,4 +168,4 @@ std::string GetErrorInfo(ErrorCode err, std::string callingFuncName)
               << "\"" << GetErrorCodeInfo(err) << "\") ";
     return errorInfo.str();
 }
-} // namespace Acc
+}  // namespace Acc

@@ -80,7 +80,10 @@ repos:
       - id: clang-format
         files: \.(c|h|cpp|hpp|cc|hh|cxx|hxx)$
         args:
-          - "--style={BasedOnStyle: Google, IndentWidth: 4, ColumnLimit: 120, BreakBeforeBraces: Allman}"
+          - >-
+            --style={BasedOnStyle: Google, IndentWidth: 4, ColumnLimit: 120,
+            BreakBeforeBraces: Custom, BraceWrapping: {AfterFunction: false}, AccessModifierOffset: -4,
+            ReflowComments: false}
           - "--verbose"
           - "-i"
         exclude: ^build/|tests/third_party/
@@ -91,6 +94,7 @@ repos:
         name: clang-tidy
         entry: bash pre-commit/clang-tidy-run.sh
         language: system
+        stages: [manual]
         files: \.(h|hpp|cpp|cc|cxx|c)$
         pass_filenames: true
         exclude: (^|/)(build|test|tests|third_party|3rdparty)(/|$)

@@ -1,7 +1,7 @@
 /*
 * -------------------------------------------------------------------------
 *  This file is part of the MultimodalSDK project.
-* Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+* Copyright (c) 2026 Huawei Technologies Co.,Ltd.
 *
 * MultimodalSDK is licensed under Mulan PSL v2.
 * You can use this software according to the terms and conditions of the Mulan PSL v2.
@@ -79,6 +79,9 @@ enum class SubErrorCode : uint32_t {
     ACC_DATA_INIT_FAILURE = THIRD_PARTY_ERROR_BEGIN + 1,
     ACC_DATA_EXECUTE_FAILURE = THIRD_PARTY_ERROR_BEGIN + 2,
     ACC_DATA_PROPERTY_CONVERT_FAILURE = THIRD_PARTY_ERROR_BEGIN + 3,
+    VDEC_INIT_FAILURE = THIRD_PARTY_ERROR_BEGIN + 4,
+    VDEC_DECODE_FAILURE = THIRD_PARTY_ERROR_BEGIN + 5,
+    VDEC_RESOURCE_BUSY = THIRD_PARTY_ERROR_BEGIN + 6,
     THIRD_PARTY_ERROR_END,
 
     // RUNTIME_ERROR 4000~4999
@@ -88,8 +91,7 @@ enum class SubErrorCode : uint32_t {
     RUNTIME_ERROR_END,
 };
 
-constexpr ErrorCode MakeErrorCode(ModuleID product, ErrorType type, SubErrorCode code)
-{
+constexpr ErrorCode MakeErrorCode(ModuleID product, ErrorType type, SubErrorCode code) {
     return (static_cast<ErrorCode>(product) << 28) | (static_cast<ErrorCode>(type) << 20) |
            (static_cast<ErrorCode>(code));
 }
@@ -121,6 +123,12 @@ constexpr ErrorCode ERR_ACC_DATA_EXECUTE_FAILURE =
     MakeErrorCode(ModuleID::ACC, ErrorType::THIRD_PARTY_ERROR, SubErrorCode::ACC_DATA_EXECUTE_FAILURE);
 constexpr ErrorCode ERR_ACC_DATA_PROPERTY_CONVERT_FAILURE =
     MakeErrorCode(ModuleID::ACC, ErrorType::THIRD_PARTY_ERROR, SubErrorCode::ACC_DATA_PROPERTY_CONVERT_FAILURE);
+constexpr ErrorCode ERR_VDEC_INIT_FAILURE =
+    MakeErrorCode(ModuleID::ACC, ErrorType::THIRD_PARTY_ERROR, SubErrorCode::VDEC_INIT_FAILURE);
+constexpr ErrorCode ERR_VDEC_DECODE_FAILURE =
+    MakeErrorCode(ModuleID::ACC, ErrorType::THIRD_PARTY_ERROR, SubErrorCode::VDEC_DECODE_FAILURE);
+constexpr ErrorCode ERR_VDEC_RESOURCE_BUSY =
+    MakeErrorCode(ModuleID::ACC, ErrorType::THIRD_PARTY_ERROR, SubErrorCode::VDEC_RESOURCE_BUSY);
 constexpr ErrorCode ERR_WAIT_TIME_OUT =
     MakeErrorCode(ModuleID::ACC, ErrorType::RUNTIME_ERROR, SubErrorCode::WAIT_TIME_OUT);
 constexpr ErrorCode ERR_INVALID_THREAD_POOL_STATUST =
@@ -131,5 +139,5 @@ constexpr ErrorCode ERR_LIBJPEG_READ_FILE_FAILURE =
     MakeErrorCode(ModuleID::ACC, ErrorType::OPENSOURCE_ERROR, SubErrorCode::LIBJPEG_READ_FILE_FAILURE);
 constexpr ErrorCode ERR_FFMPEG_COMMON_FAILURE =
     MakeErrorCode(ModuleID::ACC, ErrorType::OPENSOURCE_ERROR, SubErrorCode::FFMPEG_COMMON_FAILURE);
-} // namespace Acc
-#endif // ERROR_CODE_H
+}  // namespace Acc
+#endif  // ERROR_CODE_H
