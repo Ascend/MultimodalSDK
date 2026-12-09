@@ -157,6 +157,10 @@ if [[ "${BUILD_ARGS[*]}" == *"test"* ]]; then
     # torchvision is only used by UTs as a reference implementation for tensor conversion and normalization.
     # Keep it aligned with torch-npu 2.9.1.
     pip3 install torchvision==0.24.1
+    # The long-video service (service/long_video) is an optional HTTP layer on top of mm;
+    # its UTs (test/long_video_service/test_api.py) need the FastAPI stack. The same bounds
+    # are declared in service/requirements.txt for deployments.
+    pip3 install "fastapi>=0.100.0" "uvicorn>=0.23.0" "httpx>=0.24.0"
     WHL_FILE=$(find "${A_ROOT_DIR}/dist" -name "*.whl" | head -n 1)
     if [ -z "$WHL_FILE" ]; then
         echo "[ERROR] whl package not found!"
