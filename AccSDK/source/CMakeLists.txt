@@ -32,7 +32,15 @@ if(IMAGE OR VIDEO)
 endif()
 
 if(VIDEO)
-    target_link_libraries(core PRIVATE avformat avcodec avutil swscale)
+    find_library(ACL_DVPP_LIBRARY
+            NAMES acl_dvpp
+            PATHS ${ASCENDCL_SEARCH_DIRS}
+            PATH_SUFFIXES acllib/lib64 aarch64-linux/lib64 x86_64-linux/lib64 lib64 runtime/lib64
+    )
+    if(NOT ACL_DVPP_LIBRARY)
+        message(FATAL_ERROR "libacl_dvpp.so not found in Ascend toolkit paths")
+    endif()
+    target_link_libraries(core PRIVATE avformat avcodec avutil swscale ${ACL_DVPP_LIBRARY})
 endif()
 if(AUDIO)
     target_link_libraries(core PRIVATE soxr)

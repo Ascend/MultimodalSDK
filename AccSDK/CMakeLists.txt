@@ -11,7 +11,6 @@ include_directories(source/inc)
 include_directories(source/py/include)
 
 include_directories(
-        $ENV{ASCEND_TOOLKIT_HOME}/acllib/include
         ${PROJECT_SOURCE_DIR}/opensource/libjpeg-turbo/include
         ${PROJECT_SOURCE_DIR}/opensource/FFmpeg/include
         ${PROJECT_SOURCE_DIR}/opensource/soxr/include
@@ -24,6 +23,30 @@ link_directories(
         ${PROJECT_SOURCE_DIR}/opensource/FFmpeg/lib
         ${PROJECT_SOURCE_DIR}/opensource/soxr/lib
 )
+
+# CANN ACL include directory — headers (acl/acl.h, acl/ops/acl_dvpp.h) live
+# under the architecture-specific include dir on CANN 8/9.  Search
+# environment-provided locations first, then fall back to the default install,
+# so that a user-selected CANN version wins over an older "latest".
+set(ACL_HEADER_SEARCH_DIRS)
+if(DEFINED ENV{ASCEND_HOME_PATH})
+    list(APPEND ACL_HEADER_SEARCH_DIRS "$ENV{ASCEND_HOME_PATH}")
+endif()
+if(DEFINED ENV{ASCEND_TOOLKIT_HOME})
+    list(APPEND ACL_HEADER_SEARCH_DIRS "$ENV{ASCEND_TOOLKIT_HOME}")
+endif()
+list(APPEND ACL_HEADER_SEARCH_DIRS /usr/local/Ascend/ascend-toolkit/latest)
+find_path(ACL_INCLUDE_DIR
+        NAMES acl/acl.h
+        PATHS ${ACL_HEADER_SEARCH_DIRS}
+        PATH_SUFFIXES include aarch64-linux/include x86_64-linux/include runtime/include acllib/include
+)
+if(NOT ACL_INCLUDE_DIR)
+    message(FATAL_ERROR "acl/acl.h not found in Ascend toolkit paths. "
+                        "Set ASCEND_TOOLKIT_HOME to your CANN install path.")
+endif()
+message(STATUS "Using ACL include dir: ${ACL_INCLUDE_DIR}")
+include_directories(${ACL_INCLUDE_DIR})
 
 set(SECUREC_PATH /usr/local/Ascend/driver)
 file(GLOB_RECURSE SECUREC_LIB_FILES
