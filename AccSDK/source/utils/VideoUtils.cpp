@@ -21,27 +21,28 @@
  */
 #include "acc/utils/VideoUtils.h"
 
-#include <map>
+#include <cstring>
 #include <future>
+#include <map>
 #include <unordered_set>
+#include <vector>
 
 extern "C" {
 #include <libavcodec/bsf.h>
 }
 
 #include "acc/ErrorCode.h"
-#include "acc/utils/LogImpl.h"
-#include "acc/utils/FileUtils.h"
-#include "acc/utils/ThreadPool.h"
 #include "acc/utils/ErrorCodeUtils.h"
+#include "acc/utils/FileUtils.h"
+#include "acc/utils/LogImpl.h"
+#include "acc/utils/ThreadPool.h"
 namespace {
 using namespace Acc;
 constexpr int INVALID_VIDEO_STREAM_INDEX = -1;
 constexpr int64_t INVALID_KEYFRAME_PTS = -1;
 constexpr int VIDEO_DECODE_PARALLEL_NUM = 8;
 
-ErrorCode OpenInputFile(const std::string& file, AVFormatContext*& formatCtx)
-{
+ErrorCode OpenInputFile(const std::string& file, AVFormatContext*& formatCtx) {
     if (avformat_open_input(&formatCtx, file.c_str(), nullptr, nullptr) != 0) {
         LogDebug << "Call avformat_open_input open file create format context failed, may caused by out of memory"
                     " or file is broken/invalid"
@@ -58,8 +59,7 @@ ErrorCode OpenInputFile(const std::string& file, AVFormatContext*& formatCtx)
     return SUCCESS;
 }
 
-ErrorCode CreateCodecContext(AVFormatContext& formatCtx, int videoStreamIndex, AVCodecContext*& codecCtx)
-{
+ErrorCode CreateCodecContext(AVFormatContext& formatCtx, int videoStreamIndex, AVCodecContext*& codecCtx) {
     AVCodecParameters* codecParameters = formatCtx.streams[videoStreamIndex]->codecpar;
     const AVCodec* codec = avcodec_find_decoder(codecParameters->codec_id);
     if (!codec) {
@@ -88,8 +88,7 @@ ErrorCode CreateCodecContext(AVFormatContext& formatCtx, int videoStreamIndex, A
 
 bool DecodeFrames(AVFormatContext* formatCtx, AVCodecContext* codecCtx, int videoStreamIndex, int keyframeIdx,
                   VideoAuxInfo& videoAuxInfo, AVFrame* frame, AVPacket& packet,
-                  std::map<int, AVFrame*>& yuvFrameResults)
-{
+                  std::map<int, AVFrame*>& yuvFrameResults) {
     while (av_read_frame(formatCtx, &packet) >= 0) {
         if (packet.stream_index == videoStreamIndex) {
             if (avcodec_send_packet(codecCtx, &packet) != SUCCESS) {
@@ -114,8 +113,7 @@ bool DecodeFrames(AVFormatContext* formatCtx, AVCodecContext* codecCtx, int vide
 }
 
 bool ConvertYuvFramesToRgb(const std::map<int, AVFrame*>& yuvFrameResults, AVCodecContext& codecCtx,
-                           std::map<int, AVFrame*>& results)
-{
+                           std::map<int, AVFrame*>& results) {
     ThreadPool& pool = ThreadPool::GetInstance();
     std::vector<std::future<std::pair<int, AVFrame*>>> futures;
 
@@ -153,12 +151,11 @@ bool ConvertYuvFramesToRgb(const std::map<int, AVFrame*>& yuvFrameResults, AVCod
     return isConvertSuccess;
 }
 
-} // namespace
+}  // namespace
 
 namespace Acc {
 
-std::vector<int> VideoAuxInfo::GetTargetKeyframeIndices() const
-{
+std::vector<int> VideoAuxInfo::GetTargetKeyframeIndices() const {
     std::vector<int> targetKeyframeIndices;
     // pre-allocate memory to improve efficiency
     targetKeyframeIndices.reserve(keyframesTargetIndices.size());
@@ -170,8 +167,7 @@ std::vector<int> VideoAuxInfo::GetTargetKeyframeIndices() const
     return targetKeyframeIndices;
 }
 
-int64_t VideoAuxInfo::KeyframeIdxToPts(int keyframeIdx) const
-{
+int64_t VideoAuxInfo::KeyframeIdxToPts(int keyframeIdx) const {
     auto it = keyframeIdxToPts.find(keyframeIdx);
     if (it != keyframeIdxToPts.end()) {
         return it->second;
@@ -180,8 +176,7 @@ int64_t VideoAuxInfo::KeyframeIdxToPts(int keyframeIdx) const
     return INVALID_KEYFRAME_PTS;
 }
 
-int VideoAuxInfo::PtsToFrameIdx(const int64_t pts, int& frameIdx) const
-{
+int VideoAuxInfo::PtsToFrameIdx(const int64_t pts, int& frameIdx) const {
     auto it = ptsToFrameIdx.find(pts);
     if (it != ptsToFrameIdx.end()) {
         frameIdx = it->second;
@@ -194,8 +189,7 @@ int VideoAuxInfo::PtsToFrameIdx(const int64_t pts, int& frameIdx) const
     return SUCCESS;
 }
 
-bool VideoAuxInfo::ShouldConvert(const int64_t pts, int keyframeIdx) const
-{
+bool VideoAuxInfo::ShouldConvert(const int64_t pts, int keyframeIdx) const {
     auto it = keyframesAllPts.find(keyframeIdx);
     std::set<int64_t> framePts;
     if (it != keyframesAllPts.end()) {
@@ -214,14 +208,12 @@ bool VideoAuxInfo::ShouldConvert(const int64_t pts, int keyframeIdx) const
     return targetIndices.find(frameIndex) != targetIndices.end() && framePts.find(pts) != framePts.end();
 }
 
-void VideoAuxInfo::UpdateDecodedNum(int keyframeIdx)
-{
+void VideoAuxInfo::UpdateDecodedNum(int keyframeIdx) {
     std::unique_lock lock(decodedTargetIndicesNumMutex);
     decodedTargetIndicesNum[keyframeIdx]++;
 }
 
-bool VideoAuxInfo::IsDecodeDone(int keyframeIdx) const
-{
+bool VideoAuxInfo::IsDecodeDone(int keyframeIdx) const {
     auto it = keyframesTargetIndices.find(keyframeIdx);
     size_t expectedFrameNum = 0;
     int decodedFrameNum = 0;
@@ -243,8 +235,7 @@ bool VideoAuxInfo::IsDecodeDone(int keyframeIdx) const
     return expectedFrameNum <= static_cast<size_t>(decodedFrameNum);
 }
 
-int FindVideoStream(AVFormatContext* formatCtx)
-{
+int FindVideoStream(AVFormatContext* formatCtx) {
     if (formatCtx == nullptr) {
         LogDebug << "Find video stream failed, AVFormatContext is nullptr, may caused by previous step.";
         return INVALID_VIDEO_STREAM_INDEX;
@@ -261,8 +252,7 @@ int FindVideoStream(AVFormatContext* formatCtx)
     return INVALID_VIDEO_STREAM_INDEX;
 }
 
-ErrorCode GetFramesAndFPS(AVStream* videoStream, double& originFps, int64_t& totalFrames)
-{
+ErrorCode GetFramesAndFPS(AVStream* videoStream, double& originFps, int64_t& totalFrames) {
     if (videoStream == nullptr) {
         LogDebug << "Calculate video fps failed, AVStream is nullptr." << GetErrorInfo(ERR_INVALID_POINTER);
         return ERR_INVALID_POINTER;
@@ -296,8 +286,7 @@ ErrorCode GetFramesAndFPS(AVStream* videoStream, double& originFps, int64_t& tot
 }
 
 ErrorCode ConstructVideoAuxInfo(AVFormatContext* formatCtx, int videoStreamIdx, std::set<uint32_t> targetIndices,
-                                VideoAuxInfo& videoAuxInfo)
-{
+                                VideoAuxInfo& videoAuxInfo) {
     bool eof = false;
     auto packet = av_packet_alloc();
     if (!packet) {
@@ -350,14 +339,14 @@ ErrorCode ConstructVideoAuxInfo(AVFormatContext* formatCtx, int videoStreamIdx, 
             keyframesTargetIndices[keyFrameIdx].insert(i);
         }
     }
-    videoAuxInfo = VideoAuxInfo(std::move(keyframesAllPts), std::move(ptsToFrameIdx), std::move(keyframeIdxToPts),
-        std::move(targetIndices), std::move(keyframesTargetIndices), std::move(targetIdxToKeyframeIdx));
+    videoAuxInfo =
+        VideoAuxInfo(std::move(keyframesAllPts), std::move(ptsToFrameIdx), std::move(keyframeIdxToPts),
+                     std::move(targetIndices), std::move(keyframesTargetIndices), std::move(targetIdxToKeyframeIdx));
     return SUCCESS;
 }
 
 bool ReceiveVideoFrames(AVFrame* frame, AVCodecContext* codecCtx, int keyframeIdx, VideoAuxInfo* videoAuxInfo,
-                        std::map<int, AVFrame*>& results)
-{
+                        std::map<int, AVFrame*>& results) {
     if (frame == nullptr || codecCtx == nullptr || videoAuxInfo == nullptr) {
         LogDebug << "Parameter frame or codecCtx or videoAuxInfo is nullptr, please check.";
         return false;
@@ -392,8 +381,7 @@ bool ReceiveVideoFrames(AVFrame* frame, AVCodecContext* codecCtx, int keyframeId
     return res;
 }
 
-AVFrame* ConvertYuvToRgb(AVFrame& frame, SwsContext* swsCtx)
-{
+AVFrame* ConvertYuvToRgb(AVFrame& frame, SwsContext* swsCtx) {
     AVFrame* rgbFrame = av_frame_alloc();
     if (rgbFrame == nullptr) {
         LogDebug << "Call av_frame_alloc failed, please check system status.";
@@ -411,19 +399,34 @@ AVFrame* ConvertYuvToRgb(AVFrame& frame, SwsContext* swsCtx)
         return nullptr;
     }
 
-    // convert yuv420p to rgb24
-    ret = sws_scale(swsCtx, frame.data, frame.linesize, 0, frame.height, rgbFrame->data, rgbFrame->linesize);
+    // convert yuv420p to rgb24.
+    // swscale's SIMD paths may write a few bytes past the logical end of each
+    // output row; with a tightly packed destination (linesize == width*3, which
+    // av_image_alloc(..., align=1) produces) the last row overruns the buffer
+    // and corrupts adjacent heap. Convert into an aligned, padded scratch
+    // buffer, then copy the logical width*3 bytes of each row into the packed
+    // AVFrame the consumer expects.
+    const size_t rowBytes = static_cast<size_t>(frame.width) * 3;
+    const size_t pitch = (rowBytes + 63) & ~static_cast<size_t>(63);
+    std::vector<uint8_t> scratch(pitch * static_cast<size_t>(frame.height) + 64);
+    uint8_t* dstData[4] = {scratch.data(), nullptr, nullptr, nullptr};
+    const int dstStride[4] = {static_cast<int>(pitch), 0, 0, 0};
+    ret = sws_scale(swsCtx, frame.data, frame.linesize, 0, frame.height, dstData, dstStride);
     if (ret < 0) {
         LogDebug << "Call sws_scale convert yuv to rgb frame failed.";
         av_frame_free(&rgbFrame);
         return nullptr;
     }
+    const size_t packedStride = static_cast<size_t>(rgbFrame->linesize[0]);
+    for (int row = 0; row < frame.height; ++row) {
+        std::memcpy(rgbFrame->data[0] + static_cast<size_t>(row) * packedStride,
+                    scratch.data() + static_cast<size_t>(row) * pitch, rowBytes);
+    }
     return rgbFrame;
 }
 
 void FreeDecodeResource(AVFrame* frame, AVPacket* packet, AVCodecContext* codecCtx, AVFormatContext* formatCtx,
-                        std::map<int, AVFrame*>& yuvFrameResults)
-{
+                        std::map<int, AVFrame*>& yuvFrameResults) {
     for (auto& [frameIdx, yuvFrame] : yuvFrameResults) {
         av_frame_free(&yuvFrame);
     }
@@ -436,8 +439,7 @@ void FreeDecodeResource(AVFrame* frame, AVPacket* packet, AVCodecContext* codecC
 }
 
 ErrorCode VideoDecodeSeek(const std::string& file, int keyframeIdx, VideoAuxInfo& videoAuxInfo,
-                          std::map<int, AVFrame*>& results)
-{
+                          std::map<int, AVFrame*>& results) {
     AVFormatContext* formatCtx = nullptr;
     auto ret = OpenInputFile(file, formatCtx);
     if (ret != SUCCESS) {
@@ -487,4 +489,4 @@ ErrorCode VideoDecodeSeek(const std::string& file, int keyframeIdx, VideoAuxInfo
     FreeDecodeResource(frame, packet, codecCtx, formatCtx, yuvFrameResults);
     return SUCCESS;
 }
-} // namespace Acc
+}  // namespace Acc
