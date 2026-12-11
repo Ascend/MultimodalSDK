@@ -1,0 +1,43 @@
+name: Version-CI-Component-pipeline_MultimodalSDK_2630
+
+on:
+  workflow_dispatch:
+
+env:
+  servicename: "MultimodalSDK"
+  Version: "26.3.0"
+
+stages:
+  stage_prepare:
+    name: prepare
+    select: selected_by_default
+    jobs:
+      Prepare_tag:
+        runs-on: [self-hosted, buildkitTest]
+        outputs:
+          obs_prefix: ${{ steps.timestamp.outputs.obs_prefix }}
+        steps:
+          - name: generate timestamp
+            id: timestamp
+            run: |
+              set -eu
+              obs_tag_ym="$(TZ=Asia/Shanghai date +%Y%m%d)"
+              obs_prefix="${{ env.servicename }}/daily/version/${{ env.Version }}/${obs_tag_ym}.${ATOMGIT_RUN_NUMBER}"
+              output_file="$(printenv ATOMGIT_OUTPUT)"
+              printf 'obs_prefix=%s\n' "$obs_prefix" >> "$output_file"
+              printf 'obs prefix: %s\n' "$obs_prefix"
+
+  stage_0:
+    name: Nightly_build
+    select: selected_by_default
+    jobs:
+      Build_arm:
+        name: Nightly_Build_arm
+        uses: .gitcode/workflows/.version_build_multimodalsdk_2630.yml
+        with:
+          IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:SDK_20251230_1"
+          runs_on_arch: "arm64"
+          TARGET_BRANCH: "release_v26.3.0"
+          Version: "${{ env.Version }}"
+          servicename: "${{ env.servicename }}"
+          obs_prefix: "${{ jobs.Prepare_tag.outputs.obs_prefix }}"
