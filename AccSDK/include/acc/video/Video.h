@@ -29,13 +29,11 @@
 
 #include "acc/image/Image.h"
 
-namespace Acc
-{
+namespace Acc {
 /**
  * @brief: Basic metadata of a video file (no decoding involved).
  */
-struct VideoInfo
-{
+struct VideoInfo {
     double fps;          // average frame rate, frames per second
     int64_t nFrames;     // total frame count
     double durationSec;  // duration in seconds, stream duration preferred, container duration as fallback
@@ -44,7 +42,7 @@ struct VideoInfo
 /**
  * @brief: Video decode.
  * @param path: video file path.
- * @param device: video decode device, support "cpu".
+ * @param device: video decode device, support "cpu" (FFmpeg) and "npu" (Ascend VDEC hardware decode).
  * @param frames: result frames.
  * @param frameIndices: expected retained frame indices, range from 0 to max index of video frame.
  * @param sampleNum: expected retained frame nums, range from 0 to max nums of video frame, priority lower than

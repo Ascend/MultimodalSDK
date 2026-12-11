@@ -19,12 +19,14 @@
  * Create: 2025
  * History: NA
  */
-#include <set>
-#include <vector>
-#include <thread>
+#include <gtest/gtest.h>
+
 #include <chrono>
 #include <filesystem>
-#include <gtest/gtest.h>
+#include <set>
+#include <thread>
+#include <vector>
+
 #include "acc/ErrorCode.h"
 #include "acc/utils/LogImpl.h"
 #include "acc/video/Video.h"
@@ -44,8 +46,7 @@ const char* DEVICE_NPU = "npu";
 
 class VideoTest : public testing::Test {
 public:
-    std::set<uint32_t> FrameSampleEqualInterval(int startIdx, int endIdx, int sampleCount = DEFAULT_SAMPLE_COUNT)
-    {
+    std::set<uint32_t> FrameSampleEqualInterval(int startIdx, int endIdx, int sampleCount = DEFAULT_SAMPLE_COUNT) {
         std::set<uint32_t> indices;
         int totalFrames = endIdx - startIdx + 1;
         int step = totalFrames / (sampleCount - 1);
@@ -63,14 +64,10 @@ public:
     std::string invalidSizeVideoPath_ = "../../data/videos/video_200weight.mp4";
 
 protected:
-    void SetUp() override
-    {
-        chmod(VIDEO_PATH_WITHOUT_VIDEO_STREAM, 0440);
-    }
+    void SetUp() override { chmod(VIDEO_PATH_WITHOUT_VIDEO_STREAM, 0440); }
 };
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenFilePermissionsInvalid)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenFilePermissionsInvalid) {
     std::vector<Image> frames;
     // construct indices, take 32 frames at equal intervals
     int startIdx = 0;
@@ -81,8 +78,7 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenFilePermissionsInvalid
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenDeviceIsCpuAndDecodeSucceeds)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenDeviceIsCpuAndDecodeSucceeds) {
     std::vector<Image> frames;
     // construct indices, take 32 frames at equal intervals
     int startIdx = 0;
@@ -101,8 +97,7 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenDeviceIsCpuAndDecodeS
     }
 }
 
-TEST_F(VideoTest, VideoDecode_ShouldReturnInvalidParam_WhenPathIsInvalid)
-{
+TEST_F(VideoTest, VideoDecode_ShouldReturnInvalidParam_WhenPathIsInvalid) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2};
     const char* invalidVideoPath_ = "invalid_path.mp4";
@@ -110,24 +105,21 @@ TEST_F(VideoTest, VideoDecode_ShouldReturnInvalidParam_WhenPathIsInvalid)
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFail_WhenFileDoesNotContainVideoStream)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFail_WhenFileDoesNotContainVideoStream) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2};
     ErrorCode ret = VideoDecode(VIDEO_PATH_WITHOUT_VIDEO_STREAM, DEVICE_CPU, frames, targetIndices);
     EXPECT_EQ(ret, ERR_FFMPEG_COMMON_FAILURE);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnInvalidParam_WhenSampleNumBiggerThanTotalFrames)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnInvalidParam_WhenSampleNumBiggerThanTotalFrames) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 2000);
     EXPECT_EQ(ret, ERR_OUT_OF_RANGE);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndices_WhenParamIsValid)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndices_WhenParamIsValid) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 33};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices);
@@ -135,8 +127,7 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndice
     EXPECT_EQ(frames.size(), targetIndices.size());
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndices_WhenBothSampleNumIsProvided)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndices_WhenBothSampleNumIsProvided) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 33};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 1200);
@@ -144,16 +135,14 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFramesCountsEqualWithTargetIndice
     EXPECT_EQ(frames.size(), targetIndices.size());
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnInvalidParam_WhenBothSampleNumAndTargetIndicesEmpty)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnInvalidParam_WhenBothSampleNumAndTargetIndicesEmpty) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumEqualsOne)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumEqualsOne) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 1);
@@ -166,8 +155,7 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumEqualsOne)
     }
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumIsValidAndTargetIndicesEmpty)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumIsValidAndTargetIndicesEmpty) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 20);
@@ -180,66 +168,72 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnSuccess_WhenSampleNumIsValidAndTa
     }
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenTargetIndicesOutOfRange)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenTargetIndicesOutOfRange) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 2000};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_OUT_OF_RANGE);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenDeviceIsNpu)
-{
+TEST_F(VideoTest, VideoDecodeOnNpu_ShouldReturnDecodedFrames_WhenDeviceIsNpu) {
     std::vector<Image> frames;
-    std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 200};
+    std::set<uint32_t> targetIndices = {};
+    // The npu path decodes on Ascend VDEC when hardware is available, otherwise it degrades to CPU
+    // decode. Both branches must return the requested frames at the source resolution.
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_NPU, frames, targetIndices, 20);
-    EXPECT_EQ(ret, ERR_UNSUPPORTED_TYPE);
+    EXPECT_EQ(ret, SUCCESS);
+    ASSERT_EQ(frames.size(), 20);
+    for (const auto& frame : frames) {
+        EXPECT_EQ(frame.Width(), EXPECTED_WIDTH);
+        EXPECT_EQ(frame.Height(), EXPECTED_HEIGHT);
+        EXPECT_EQ(frame.Format(), ImageFormat::RGB);
+    }
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenDeviceIsNullptr)
-{
+TEST_F(VideoTest, VideoDecodeOnNpu_ShouldReturnFailed_WhenPathIsNullptr) {
+    std::vector<Image> frames;
+    std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 200};
+    ErrorCode ret = VideoDecode(nullptr, DEVICE_NPU, frames, targetIndices, 20);
+    EXPECT_EQ(ret, ERR_INVALID_PARAM);
+}
+
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenDeviceIsNullptr) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 200};
     int ret = VideoDecode(validVideoPath_.c_str(), nullptr, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_UNSUPPORTED_TYPE);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenTargetIndicesOutOfRangeUsingBorderValue)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenTargetIndicesOutOfRangeUsingBorderValue) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 1802};
     ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_OUT_OF_RANGE);
 }
 
-TEST_F(VideoTest, VideoDecode_ShouldReturnFailed_WhenInvalidExtension)
-{
+TEST_F(VideoTest, VideoDecode_ShouldReturnFailed_WhenInvalidExtension) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10};
     ErrorCode ret = VideoDecode(invalidSuffixVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenVideoSizeOutOfRange)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenVideoSizeOutOfRange) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10};
     ErrorCode ret = VideoDecode(invalidSizeVideoPath_.c_str(), DEVICE_CPU, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-
-TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenPathIsNullptr)
-{
+TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenPathIsNullptr) {
     std::vector<Image> frames;
     std::set<uint32_t> targetIndices = {0, 1, 2, 10, 22, 200};
-    int ret = VideoDecode(nullptr, DEVICE_NPU, frames, targetIndices, 20);
-    EXPECT_EQ(ret, ERR_UNSUPPORTED_TYPE);
+    int ret = VideoDecode(nullptr, DEVICE_CPU, frames, targetIndices, 20);
+    EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
-} // namespace
+}  // namespace
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
     testing::InitGoogleTest(&argc, argv);
     ErrorCode ret = RUN_ALL_TESTS();
     return ret;
