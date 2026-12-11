@@ -28,7 +28,7 @@ on:
       Version:
         required: false
         type: string
-        default: "26.3.0"
+        default: "27.0.0"
       obs_prefix:
         required: false
         type: string

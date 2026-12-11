@@ -40,11 +40,11 @@ stages:
     jobs:
       Build_arm:
         name: Nightly_Build_arm
-        uses: .gitcode/workflows/.version_build_multimodalsdk.yml
+        uses: .gitcode/workflows/.version_build_multimodalsdk_2630.yml
         with:
           IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:SDK_20251230_1"
           runs_on_arch: "arm64"
-          TARGET_BRANCH: "master"
+          TARGET_BRANCH: "release_v26.3.0"
           Version: "${{ env.Version }}"
           servicename: "${{ env.servicename }}"
           obs_prefix: "${{ jobs.Prepare_tag.outputs.obs_prefix }}"
