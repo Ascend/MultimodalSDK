@@ -101,7 +101,7 @@ vllm serve /models/Qwen3-VL-8B-Instruct \
 
 如下图所示，启动日志中包含 SCC 视觉 token 压缩已注入（`MM_SCC_RATE < 1.0`）的提示行。
 
-![scc_patch_log](../figures/patch_apply.png)
+![scc_patch_log：启动日志中包含 SCC 视觉 token 压缩已注入（`MM_SCC_RATE < 1.0`）的提示行](../figures/patch_apply.png)
 
 ---
 
