@@ -9,7 +9,7 @@
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-from typing import TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING, Any, Tuple
 from .._impl import acc as _acc
 from .data_type import DataType, ImageFormat, DeviceMode, Interpolation, TensorFormat
 from .tensor_wrapper import Tensor
@@ -60,7 +60,7 @@ class Image:
         return obj
 
     @classmethod
-    def from_numpy(cls, nd_array: "np.ndarray", image_format: ImageFormat, device: str | bytes = b"cpu") -> "Image":
+    def from_numpy(cls, nd_array: Any, image_format: ImageFormat, device: str | bytes = b"cpu") -> "Image":
         """
         Create an Image instance from a NumPy array. Device check will be performed in C++ code
 
