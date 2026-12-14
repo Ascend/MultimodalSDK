@@ -32,7 +32,7 @@ set_format(tensor_format: TensorFormat)
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|tensor_format|TensorFormat|必选|输入需要设置的排布格式。支持 ND、NHWC 和 NCHW。若设置为 NHWC 或者 NCHW，需要确保 tensor 的 shape 有四维。|
+|tensor_format|TensorFormat|必选|输入需要设置的排布格式。支持 ND、NHWC 和 NCHW。若设置为 NHWC 或者 NCHW，需要确保 Tensor 的 shape 有四维。|
 
 **示例**
 
@@ -288,7 +288,7 @@ open(path:str | bytes, device:str | bytes = b'cpu')
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|path|str \| bytes|必选|输入的路径必须是有效的，且长度不超过 4096，路径中不能包含软链接，大小不能超过 1GB，且文件权限不得超过 640，User/Group/Others 的权限分别不得超过 6、4、0。且文件后缀应为 jpg 或 jpeg；输入的图像必须是 jpg 和 jpeg 中的一种且宽和高均应在[10,8192]区间内；目前通过 `Image.open` 构建的仅为 RGB。|
+|path|str \| bytes|必选|输入的路径必须是有效的，且长度不超过 4096 个字符，路径中不能包含软链接，大小不能超过 1GB，且文件权限不得超过 640，User/Group/Others 的权限分别不得超过 6、4、0，且文件后缀应为 jpg 或 jpeg；输入的图像必须是 jpg 和 jpeg 中的一种且宽和高均应在[10,8192]区间内；目前通过 `Image.open` 构建的仅为 RGB。|
 |device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
 **返回值说明**
@@ -325,7 +325,7 @@ from_numpy(
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
 |nd_array|numpy.ndarray|必选|输入的 Numpy 数组。需满足以下条件：输入的 dtype 仅支持 uint8 数据类型，输入 Numpy 数组维度必须为 3，不能为空；输入三维数组时 RGB 和 BGR 图像格式对应数组形状必须为[H, W, 3]；BGR_PLANAR 和 RGB_PLANAR 图像格式对应数组形状必须为[3, H, W]；输入 Numpy 数组各元素数值范围为[0, 255]，且为行主序，内存必须连续；宽和高均应在[10,8192]区间内。 |
-|image_format|ImageFormat|必选|图像格式，支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，输入的类型需与 numpy 的数据维度对应。|
+|image_format|ImageFormat|必选|图像格式，支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，输入的类型需与 Numpy 的数据维度对应。|
 |device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
 **返回值说明**
@@ -401,7 +401,7 @@ from_torch(
 
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
-|torch_tensor|torch.Tensor|必选|输入的 pytorch 张量。需满足：dtype 仅支持 uint8；维度必须为 3；RGB/BGR 形状为 [H, W, 3]，PLANAR 格式为 [3, H, W]；数值范围 [0, 255]，行主序且内存连续，设备在 cpu 上；宽高均在 [10, 8192] 区间内。|
+|torch_tensor|torch.Tensor|必选|输入的 PyTorch 张量。需满足：dtype 仅支持 uint8；维度必须为 3；RGB/BGR 形状为 [H, W, 3]，PLANAR 格式为 [3, H, W]；数值范围 [0, 255]，行主序且内存连续，设备在 CPU 上；宽高均在 [10, 8192] 区间内。|
 |image_format|ImageFormat|必选|支持 RGB、BGR、BGR_PLANAR 和 RGB_PLANAR，需与 `torch.Tensor` 的数据维度对应。|
 |device|str \| bytes|可选|设备类型，目前只支持 `cpu` 且默认为 `cpu`。|
 
@@ -674,6 +674,8 @@ dst_tensor = img.to_tensor(TensorFormat.NCHW, DeviceMode.CPU)
 
 ### `register_log_conf`
 
+**功能描述**
+
 日志注册函数。
 
 **函数原型**
@@ -820,7 +822,7 @@ def load_audio(audio_inputs: Union[str, List[str]], sr: Optional[int] = None)
 
 |数据类型|说明|
 |--|--|
-|Union[Tuple[Tensor, int], List[Tuple[Tensor, int]]]|单音频返回(音频 tensor 数据, 采样率)，多音频返回(音频 tensor 数据，采样率)列表。|
+|Union[Tuple[Tensor, int], List[Tuple[Tensor, int]]]|单音频返回(音频 Tensor 数据，采样率)，多音频返回(音频 Tensor 数据，采样率)列表。|
 
 >[!NOTE]
 >
