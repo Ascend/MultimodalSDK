@@ -14,15 +14,15 @@
 | Item | Content |
 | -- | -- |
 | Product Name | Multimodal SDK |
-| Product Version | 26.2.0 |
+| Product Version | 26.3.0 |
 | Version Type | Release version |
 
 ### Related Product Versions
 
 | Product Name | Version |
 | -- | -- |
-| Ascend HDK | 26.2.0 |
-| CANN | 9.2.0 |
+| Ascend HDK | 26.3.0 |
+| CANN | 9.3.0 |
 
 ## Version Compatibility
 
@@ -32,8 +32,9 @@
 
 **Table 1**  Multimodal SDK and CANN version compatibility
 
-<table style="table-layout: fixed; width: 345px"><colgroup>
+<table style="table-layout: fixed; width: 443px"><colgroup>
 <col style="width: 156px">
+<col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
@@ -41,12 +42,13 @@
 <thead>
   <tr>
     <th rowspan="2">Multimodal SDK</th>
-    <th colspan="3" style="text-align: center;">CANN Version</th>
+    <th colspan="4" style="text-align: center;">CANN Version</th>
   </tr>
   <tr>
     <th>9.0.0</th>
     <th>9.1.0</th>
     <th>9.2.0</th>
+    <th>9.3.0</th>
   </tr>
 </thead>
 <tbody>
@@ -55,15 +57,25 @@
     <td>Y</td>
     <td>/</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.1.0</td>
     <td>Y</td>
     <td>Y</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.2.0</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>/</td>
+  </tr>
+  <tr>
+    <td>26.3.0</td>
+    <td>Y</td>
     <td>Y</td>
     <td>Y</td>
     <td>Y</td>
@@ -73,8 +85,9 @@
 
 **Table 2**  Multimodal SDK and Ascend HDK version compatibility
 
-<table style="table-layout: fixed; width: 345px"><colgroup>
+<table style="table-layout: fixed; width: 443px"><colgroup>
 <col style="width: 156px">
+<col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
@@ -82,17 +95,19 @@
 <thead>
   <tr>
     <th rowspan="2">Multimodal SDK</th>
-    <th colspan="3" style="text-align: center;">Ascend HDK Version</th>
+    <th colspan="4" style="text-align: center;">Ascend HDK Version</th>
   </tr>
   <tr>
     <th>26.0.RC1</th>
     <th>26.1.0</th>
     <th>26.2.0</th>
+    <th>26.3.0</th>
   </tr></thead>
 <tbody>
   <tr>
     <td>26.0.0</td>
     <td>Y</td>
+    <td>/</td>
     <td>/</td>
     <td>/</td>
   </tr>
@@ -101,9 +116,18 @@
     <td>Y</td>
     <td>Y</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.2.0</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>/</td>
+  </tr>
+  <tr>
+    <td>26.3.0</td>
+    <td>Y</td>
     <td>Y</td>
     <td>Y</td>
     <td>Y</td>
@@ -119,9 +143,7 @@ None
 
 ### New Features
 
-| Feature Name | Feature Description | Supported Product Model |
-| -- | -- | -- |
-| Token compression based on vllm-ascend and Qwen models | Moves the Semantic Connected Components (SCC) visual token compression capability from the reference design into the main code. Therefore, Qwen series VL models in vllm-ascend can use it directly. This feature aggregates visual embeddings by semantic similarity and adjusts the number of image and video placeholders accordingly, reducing the number of visual tokens and improving multimodal inference throughput while preserving model accuracy as much as possible. You configure the compression switch and parameters through environment variables, with no intrusion into existing service code. | Atlas 800I A2 |
+None
 
 ### Service Interface Changes
 
@@ -153,11 +175,11 @@ None
 
 None
 
-## 26.2.0 Documentation
+## 26.3.0 Documentation
 
 | Document | Description | Update Notes |
 | -- | -- | -- |
-| [Multimodal SDK 26.2.0 User Guide](./04_user_guide/user_guide.md) | Mainly includes usage examples and operation guidance for the basic preprocessing interfaces in typical image processing, video processing, and audio processing scenarios of Multimodal SDK. | For details about the changes, see the [Multimodal SDK 26.2.0 User Guide](./04_user_guide/user_guide.md). |
+| [Multimodal SDK 26.3.0 User Guide](./04_user_guide/user_guide.md) | Mainly includes usage examples and operation guidance for the basic preprocessing interfaces in typical image processing, video processing, and audio processing scenarios of Multimodal SDK. | For details about the changes, see the [Multimodal SDK 26.3.0 User Guide](./04_user_guide/user_guide.md). |
 
 ## Virus Scan Results
 
@@ -173,4 +195,4 @@ None
 
 | Document Version | Release Date | Change Description |
 | --- | --- | --- |
-| 01 | 2026-09-30 | First official release. |
+| 01 | 2026-12-12 | First official release. |
