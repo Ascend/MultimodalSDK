@@ -7,7 +7,7 @@
 
 ## 软件架构
 
-<img src="../figures/mmsdk_arch.svg" alt="Multimodal SDK 软件架构图" width="1200"/>
+<img src="../figures/mmsdk_arch.svg" alt="Multimodal SDK软件架构图：包括模块调用关系和公开能力，涵盖图像、视频、音频等多模态数据的处理与模型适配功能" width="1200"/>
 
 **架构图模块介绍**
 
