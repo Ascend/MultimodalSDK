@@ -8,12 +8,20 @@
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
 
+import os
+from typing import Any, get_type_hints
+
 import numpy as np
 import torch
 from PIL import Image as PImage
 from mm import Image, ImageFormat
 from mm_test.common import DEVICE_CPU, TEST_HW_USER_IMAGES_PATH
-import os
+
+
+def test_from_numpy_type_hints():
+    hints = get_type_hints(Image.from_numpy)
+
+    assert hints["nd_array"] is Any
 
 
 def test_from_numpy():
