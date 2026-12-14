@@ -668,8 +668,11 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
                 list(executor.map(lambda img: _check_image(img, cons), images))
         if videos is not None:
             videos = _make_batched_videos(videos)
-            for video in videos:
-                with ThreadPoolExecutor() as executor:
+            # One pool for the whole batch: a per-video pool only added the cost of
+            # creating and tearing down a ThreadPoolExecutor per video, while each
+            # video's frames are still validated and consumed (list(...)) in order.
+            with ThreadPoolExecutor() as executor:
+                for video in videos:
                     list(executor.map(lambda img: _check_image(img, cons), video))
         return images, videos
 

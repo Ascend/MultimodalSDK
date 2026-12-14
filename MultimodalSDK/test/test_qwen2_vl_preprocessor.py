@@ -10,6 +10,7 @@
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image as PILImage
@@ -158,6 +159,43 @@ class Test_Qwen2VL_Preprocess(unittest.TestCase):
         ]
         bf5 = MultimodalQwen2VLImageProcessor().preprocess(None, videos=mixed_video)
         self.assertIn("pixel_values_videos", bf5.data)
+
+    def test_videos_validation_shares_single_executor(self):
+        """多个视频校验时复用同一个线程池，避免逐视频建池/销池。"""
+        from mm.adapter import qwen2_vl_preprocessor as qwen_preproc
+
+        created_executors = []
+
+        class CountingExecutor(qwen_preproc.ThreadPoolExecutor):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                created_executors.append(self)
+
+        frame = np.random.randint(0, 256, (self.MIN_DIM, self.MIN_DIM, 3), dtype=np.uint8)
+        video_frames = [frame for _ in range(4)]
+        multi_videos = [video_frames, video_frames[:2], video_frames[:3]]
+        cons = self._make_cons()
+
+        with mock.patch.object(qwen_preproc, "ThreadPoolExecutor", CountingExecutor):
+            images, videos = MultimodalQwen2VLImageProcessor()._prepare_and_validate_images_and_videos(
+                None, multi_videos, cons
+            )
+
+        self.assertIsNone(images)
+        self.assertEqual([len(video) for video in videos], [4, 2, 3])
+        self.assertEqual(len(created_executors), 1)
+        self.assertEqual(videos[0][0].height, self.MIN_DIM)
+
+    def test_videos_validation_raises_on_invalid_frame(self):
+        """复用单池后，任一视频帧非法仍抛出与单视频路径一致的异常。"""
+        frame = np.random.randint(0, 256, (self.MIN_DIM, self.MIN_DIM, 3), dtype=np.uint8)
+        # 原生 Image.from_numpy 的最小宽高为 10，故非法帧取 20x20：
+        # 既能通过原生转换，又小于 patch_size * merge_size(28)，稳定命中 _check_image 的尺寸校验。
+        tiny = np.random.randint(0, 256, (20, 20, 3), dtype=np.uint8)
+        cons = self._make_cons()
+
+        with self.assertRaises(ValueError):
+            MultimodalQwen2VLImageProcessor()._prepare_and_validate_images_and_videos(None, [[frame], [tiny]], cons)
 
     def test_video_and_image_only_video_used(self):
         video = [self.random_video_list()]
