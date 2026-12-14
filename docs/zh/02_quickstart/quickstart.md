@@ -36,7 +36,7 @@ Multimodal SDK提供多模态预处理加速能力，包括图像解码、resize
    | --------------- | ------------------- | ------------------------------------ |
    | `{version}`   | Multimodal SDK 版本 | `26.2.0`                           |
    | `{cann}`      | CANN 版本           | `cann9.2.0`                            |
-   | `{torch_npu}` | torch_npu 版本      | `torch_npu2.10.0.post4`                     |
+   | `{torch_npu}` | TorchNPU 版本      | `torch_npu2.10.0.post4`                     |
    | `{os}`        | 基础操作系统        | `ubuntu22.04` / `openeuler24.03` |
    | `{python}`    | Python 版本         | `py3.12`                           |
 

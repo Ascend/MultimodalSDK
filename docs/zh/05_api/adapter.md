@@ -123,7 +123,7 @@ def preprocess(self,
 |参数名|类型|说明|可选/必选|当前版本是否支持设置|
 |--|--|--|--|--|
 |images|ImageInput|输入图像（单张或多张），类型见下方[ImageInput 说明](#imageinput与videoinput类型说明)。可传空列表仅处理视频。|必选|✓|
-|videos|Optional[VideoInput]|输入视频，默认为 `None`；类型见下方 [VideoInput 说明](#imageinput与videoinput类型说明)。|可选|✓|
+|videos|Optional[VideoInput]|输入视频，默认为`None`；类型见下方[VideoInput 说明](#imageinput与videoinput类型说明)。|可选|✓|
 |do_resize|Optional[bool]|是否对图像进行缩放。该参数不可配置。|可选|✗|
 |size|Dict[str, int]|输入图像的最小和最大尺寸，格式必须为`{"shortest_edge": int, "longest_edge": int}`。若设置此参数，将覆盖`min_pixels`和`max_pixels`。默认为 `None`。|可选|✓|
 |min_pixels|Optional[int]|输入图像的最小像素数，低于该值时可能报错或拒绝。`min_pixels`取值范围为[10 * 10, `max_pixels`)。若设置`size`参数，此值将被覆盖。|可选|✓|
@@ -134,7 +134,7 @@ def preprocess(self,
 |do_normalize|Optional[bool]|是否执行归一化。|可选|✗|
 |image_mean|Optional[Union[float, List[float]]]|归一化均值，若为`None`，则使用初始化值，取值范围为[0, 1]。|可选|✓|
 |image_std|Optional[Union[float, List[float]]]|归一化标准差，若为`None`，则使用初始化值，取值范围在(0, `FLOAT32_MAX`)。|可选|✓|
-|patch_size|Optional[int]|空间维度切分 patch 的大小（像素），若为`None`，则使用初始化值。|可选|✓|
+|patch_size|Optional[int]|空间维度切分patch的大小（像素），若为`None`，则使用初始化值。|可选|✓|
 |temporal_patch_size|Optional[int]|时间维度切分patch的大小（帧）。Qwen2-VL模型要求该值必须为2，传入其他值会报错。默认为2。|可选|✗|
 |merge_size|Optional[int]|patch合并时的大小，若为`None`，则使用初始化值。|可选|✓|
 |do_convert_rgb|Optional[bool]|输入必须为RGB图像。|可选|✗|
@@ -157,7 +157,7 @@ def preprocess(self,
 - **单帧视频**：一张图像即视为1帧视频，类型同上
 - **单个视频** `SingleVideoInput`：
   - `np.ndarray`：形状`[T, H, W, C]`的4维张量，表示T帧视频
-  - `List[Union[np.ndarray, PIL.Image.Image, Image]]`：逐帧组成的列表，每帧支持`np.ndarray` / PIL / 多模态 `Image`
+  - `List[Union[np.ndarray, PIL.Image.Image, Image]]`：逐帧组成的列表，每帧支持`np.ndarray` / PIL / 多模态`Image`
 - **多个视频**：`List[SingleVideoInput]`，每个元素是一个视频
 
 **通用约束**：图像或视频帧大小限制为`10×10`至`4096×4096`，且宽和高均需大于`patch_size * merge_size`；同一视频中各帧的宽、高及数据排布格式需一致。
@@ -237,8 +237,8 @@ def preprocess_image(
 
 |参数名|类型|可选/必选|说明|
 |--|--|--|--|
-|image|[PIL.Image.Image, Image]|必选|`Image` 支持单张图像：多模态 `Image` 对象；`PIL.Image.Image` 对象。|
-|input_size|int|必选|InternVL 处理流程中每个被 crop 的图像缩放大小（限制为 10 ~ 8192）。|
+|image|[PIL.Image.Image, Image]|必选|`Image` 支持单张图像：多模态`Image`对象；`PIL.Image.Image`对象。|
+|input_size|int|必选|InternVL 处理流程中每个被crop的图像缩放大小（限制为 10 ~ 8192）。|
 |min_num|int|必选|用于计算目标缩放比例的最小数量。限制取值范围为[1, 4]且小于 `max_num`。|
 |max_num|int|必选|用于计算目标缩放比例的最大数量。限制取值范围为(`min_num`, 32]。|
 |use_thumbnail|bool|必选|是否加入原图的缩略图。|
