@@ -14,15 +14,15 @@
 | 项目 | 内容 |
 | -- | -- |
 | 产品名称 | Multimodal SDK |
-| 产品版本 | 26.2.0 |
+| 产品版本 | 26.3.0 |
 | 版本类型 | Release 版本 |
 
 ### 相关产品版本配套说明
 
 | 产品名称 | 版本 |
 | -- | -- |
-| Ascend HDK | 26.2.0 |
-| CANN | 9.2.0 |
+| Ascend HDK | 26.3.0 |
+| CANN | 9.3.0 |
 
 ## 版本兼容性说明
 
@@ -32,8 +32,9 @@
 
 **表 1** Multimodal SDK与CANN版本兼容
 
-<table style="table-layout: fixed; width: 345px"><colgroup>
+<table style="table-layout: fixed; width: 443px"><colgroup>
 <col style="width: 156px">
+<col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
@@ -41,12 +42,13 @@
 <thead>
   <tr>
     <th rowspan="2">Multimodal SDK</th>
-    <th colspan="3" style="text-align: center;">CANN版本</th>
+    <th colspan="4" style="text-align: center;">CANN版本</th>
   </tr>
   <tr>
     <th>9.0.0</th>
     <th>9.1.0</th>
     <th>9.2.0</th>
+    <th>9.3.0</th>
   </tr>
 </thead>
 <tbody>
@@ -55,15 +57,25 @@
     <td>Y</td>
     <td>/</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.1.0</td>
     <td>Y</td>
     <td>Y</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.2.0</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>/</td>
+  </tr>
+  <tr>
+    <td>26.3.0</td>
+    <td>Y</td>
     <td>Y</td>
     <td>Y</td>
     <td>Y</td>
@@ -73,8 +85,9 @@
 
 **表 2** Multimodal SDK与Ascend HDK版本兼容
 
-<table style="table-layout: fixed; width: 345px"><colgroup>
+<table style="table-layout: fixed; width: 443px"><colgroup>
 <col style="width: 156px">
+<col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
 <col style="width: 98px">
@@ -82,17 +95,19 @@
 <thead>
   <tr>
     <th rowspan="2">Multimodal SDK</th>
-    <th colspan="3" style="text-align: center;">Ascend HDK版本</th>
+    <th colspan="4" style="text-align: center;">Ascend HDK版本</th>
   </tr>
   <tr>
     <th>26.0.RC1</th>
     <th>26.1.0</th>
     <th>26.2.0</th>
+    <th>26.3.0</th>
   </tr></thead>
 <tbody>
   <tr>
     <td>26.0.0</td>
     <td>Y</td>
+    <td>/</td>
     <td>/</td>
     <td>/</td>
   </tr>
@@ -101,9 +116,18 @@
     <td>Y</td>
     <td>Y</td>
     <td>/</td>
+    <td>/</td>
   </tr>
   <tr>
     <td>26.2.0</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>Y</td>
+    <td>/</td>
+  </tr>
+  <tr>
+    <td>26.3.0</td>
+    <td>Y</td>
     <td>Y</td>
     <td>Y</td>
     <td>Y</td>
@@ -119,9 +143,7 @@
 
 ### 新增特性
 
-| 特性名称 | 特性描述 | 配套产品型号 |
-| -- | -- | -- |
-| 基于 vLLM-Ascend 和 Qwen 模型的 Token 压缩 | 将 SCC（Semantic Connected Components，语义连通分量）视觉 Token 压缩能力从参考设计合入主代码，vLLM-Ascend 中的 Qwen 系列 VL 模型可直接使用。该特性按语义相似度聚合视觉 embedding，并同步调整 image/video placeholder 数量，在尽量保持模型效果的前提下减少视觉 Token 数量、提升多模态推理吞吐；压缩开关与参数通过环境变量配置，对现有业务代码零侵入。 | Atlas 800I A2 推理服务器 |
+无
 
 ### 业务接口变更
 
@@ -153,11 +175,11 @@
 
 无
 
-## 26.2.0版本配套文档
+## 26.3.0版本配套文档
 
 | 文档名称 | 内容简介 | 更新说明 |
 | -- | -- | -- |
-| 《[Multimodal SDK 26.2.0 用户指南](./04_user_guide/user_guide.md)》 | 主要包括 Multimodal SDK 图片处理、视频处理和音频处理典型场景的基础预处理接口使用样例与操作指导。 | 变更详见《[Multimodal SDK 26.2.0 用户指南](./04_user_guide/user_guide.md)》。 |
+| 《[Multimodal SDK 26.3.0 用户指南](./04_user_guide/user_guide.md)》 | 主要包括 Multimodal SDK 图片处理、视频处理和音频处理典型场景的基础预处理接口使用样例与操作指导。 | 变更详见《[Multimodal SDK 26.3.0 用户指南](./04_user_guide/user_guide.md)》。 |
 
 ## 病毒扫描结果
 
@@ -173,4 +195,4 @@
 
 | 文档版本 | 发布日期 | 修改说明 |
 | --- | --- | --- |
-| 01 | 2026-09-30 | 第一次正式发布。 |
+| 01 | 2026-12-12 | 第一次正式发布。 |
