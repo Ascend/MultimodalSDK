@@ -18,8 +18,11 @@
 
 #include <soxr.h>
 
+#include <algorithm>
 #include <cmath>
 #include <future>
+#include <memory>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -90,26 +93,56 @@ ErrorCode SoxrResample(const std::vector<float>& monoAudio, uint32_t originalSam
 }
 
 ErrorCode ResampleAudio(const std::vector<float>& monoAudio, int originalSr, std::optional<int> sr, Tensor& result,
-                        size_t& expectedOutputLen, size_t& outputLength) {
+                        size_t& expectedOutputLen, size_t& outputLength, size_t maxOutputSamples) {
     if (monoAudio.empty()) {
         LogError << "Mono audio is empty" << GetErrorInfo(ERR_INVALID_POINTER);
         return ERR_INVALID_POINTER;
     }
+    if (originalSr <= 0) {
+        LogError << "Invalid original sample rate: " << originalSr << GetErrorInfo(ERR_INVALID_PARAM);
+        return ERR_INVALID_PARAM;
+    }
     ErrorCode ret = SUCCESS;
 
     if (sr.has_value()) {
-        const double ratio = static_cast<double>(sr.value()) / originalSr;
-        // ceil rounds up to ensure no audio data is lost
-        expectedOutputLen = std::ceil(static_cast<double>(monoAudio.size()) * ratio);
-        std::shared_ptr<std::vector<float>> buffer = std::make_shared<std::vector<float>>(expectedOutputLen);
+        if (sr.value() <= 0) {
+            LogError << "Invalid target sample rate: " << sr.value() << GetErrorInfo(ERR_INVALID_PARAM);
+            return ERR_INVALID_PARAM;
+        }
+        const long double ratio = static_cast<long double>(sr.value()) / static_cast<long double>(originalSr);
+        const long double expected = std::ceil(static_cast<long double>(monoAudio.size()) * ratio);
+        if (expected <= 0 || expected > static_cast<long double>(maxOutputSamples)) {
+            LogError << "Resampled output length " << static_cast<unsigned long long>(expected) << " exceeds limit "
+                     << maxOutputSamples << GetErrorInfo(ERR_OUT_OF_RANGE);
+            return ERR_OUT_OF_RANGE;
+        }
+        expectedOutputLen = static_cast<size_t>(expected);
+        std::shared_ptr<std::vector<float>> buffer;
+        try {
+            buffer = std::make_shared<std::vector<float>>(expectedOutputLen);
+        } catch (const std::bad_alloc&) {
+            LogError << "Failed to allocate resampled audio buffer." << GetErrorInfo(ERR_BAD_ALLOC);
+            return ERR_BAD_ALLOC;
+        }
         std::shared_ptr<void> dataPtr(buffer, static_cast<void*>(buffer->data()));
         result = Tensor(dataPtr, {expectedOutputLen}, DataType::FLOAT32, TensorFormat::ND, "cpu");
         // perform resampling
         ret = SoxrResample(monoAudio, originalSr, sr.value(), result, expectedOutputLen, outputLength);
     } else {
         expectedOutputLen = monoAudio.size();
+        if (expectedOutputLen > maxOutputSamples) {
+            LogError << "Audio output length " << expectedOutputLen << " exceeds limit " << maxOutputSamples
+                     << GetErrorInfo(ERR_OUT_OF_RANGE);
+            return ERR_OUT_OF_RANGE;
+        }
         outputLength = expectedOutputLen;
-        std::shared_ptr<std::vector<float>> buffer = std::make_shared<std::vector<float>>(expectedOutputLen);
+        std::shared_ptr<std::vector<float>> buffer;
+        try {
+            buffer = std::make_shared<std::vector<float>>(expectedOutputLen);
+        } catch (const std::bad_alloc&) {
+            LogError << "Failed to allocate audio buffer." << GetErrorInfo(ERR_BAD_ALLOC);
+            return ERR_BAD_ALLOC;
+        }
         std::shared_ptr<void> dataPtr(buffer, static_cast<void*>(buffer->data()));
         result = Tensor(dataPtr, {expectedOutputLen}, DataType::FLOAT32, TensorFormat::ND, "cpu");
         // directly copy without resampling
@@ -164,7 +197,8 @@ ErrorCode ClearAudioBuffer(Tensor& buffer) {
 
 namespace Acc {
 
-ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::optional<int> sr) {
+ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::optional<int> sr,
+                    size_t maxOutputSamples = audio_limits::MAX_RESAMPLE_OUTPUT_SAMPLES) {
     Acc::AudioData audioData;
     ErrorCode ret = LoadAudioData(path, audioData);
     originalSr = audioData.sampleRate;
@@ -183,10 +217,10 @@ ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::opti
     size_t outputLength = 0;
     size_t expectedOutputLen = 0;
 
-    ret = ResampleAudio(monoAudio, originalSr, sr, result, expectedOutputLen, outputLength);
+    ret = ResampleAudio(monoAudio, originalSr, sr, result, expectedOutputLen, outputLength, maxOutputSamples);
     if (ret != SUCCESS) {
         LogError << "Resample audio failed" << GetErrorInfo(ret);
-        if (ClearAudioBuffer(result) != SUCCESS) {
+        if (result.Ptr() != nullptr && ClearAudioBuffer(result) != SUCCESS) {
             return ERR_BAD_FREE;
         }
         return ret;
@@ -195,7 +229,7 @@ ErrorCode LoadAudio(const char* path, Tensor& result, int& originalSr, std::opti
     ret = FillRemainingBuffer(result, expectedOutputLen, outputLength);
     if (ret != SUCCESS) {
         LogError << "Fill remaining buffer failed" << GetErrorInfo(ret);
-        if (ClearAudioBuffer(result) != SUCCESS) {
+        if (result.Ptr() != nullptr && ClearAudioBuffer(result) != SUCCESS) {
             return ERR_BAD_FREE;
         }
         return ret;
@@ -220,9 +254,8 @@ ErrorCode LoadAudioSingle(const std::string path, Tensor& result, int& originalS
 
 ErrorCode LoadAudioBatch(const std::vector<std::string> wavFiles, std::vector<Tensor>& results,
                          std::vector<int>& originalSrs, std::optional<int> sr) {
-    constexpr int kMaxBatch = 128;
-    if (wavFiles.size() < 1 || wavFiles.size() > kMaxBatch) {
-        LogError << "Audio count must be in [1, " << kMaxBatch << "], got: " << wavFiles.size()
+    if (wavFiles.size() < 1 || wavFiles.size() > audio_limits::MAX_BATCH_FILES) {
+        LogError << "Audio count must be in [1, " << audio_limits::MAX_BATCH_FILES << "], got: " << wavFiles.size()
                  << GetErrorInfo(ERR_INVALID_PARAM);
         return ERR_INVALID_PARAM;
     }
@@ -235,7 +268,10 @@ ErrorCode LoadAudioBatch(const std::vector<std::string> wavFiles, std::vector<Te
         }
     }
 
-    const int batchSize = std::min(static_cast<int>(wavFiles.size()), kMaxBatch);
+    const int batchSize = std::min(static_cast<int>(wavFiles.size()), static_cast<int>(audio_limits::MAX_BATCH_FILES));
+    const size_t perFileBudget = std::min<size_t>(
+        audio_limits::MAX_RESAMPLE_OUTPUT_SAMPLES,
+        static_cast<size_t>(audio_limits::MAX_BATCH_OUTPUT_SAMPLES / static_cast<uint64_t>(batchSize)));
     results.resize(batchSize);
     originalSrs.resize(batchSize);
 
@@ -248,8 +284,8 @@ ErrorCode LoadAudioBatch(const std::vector<std::string> wavFiles, std::vector<Te
             break;
         }
         const std::string wavPath = wavFiles[i];
-        futures[i] = pool.Submit([wavPath, i, &results, &originalSrs, sr, &errorOccurred]() {
-            ErrorCode ret = LoadAudio(wavPath.c_str(), results[i], originalSrs[i], sr);
+        futures[i] = pool.Submit([wavPath, i, &results, &originalSrs, sr, perFileBudget, &errorOccurred]() {
+            ErrorCode ret = LoadAudio(wavPath.c_str(), results[i], originalSrs[i], sr, perFileBudget);
             if (ret != SUCCESS) {
                 errorOccurred.store(true);
                 throw std::runtime_error("LoadAudio failed with code: " + std::to_string(ret));
