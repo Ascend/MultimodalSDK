@@ -32,7 +32,7 @@ stages:
     select: selected_by_default
     jobs:
       Build_arm:
-        name: Nightly_Build_arm
+        name: Build_arm
         uses: .gitcode/workflows/.version_build_multimodalsdk.yml
         with:
           IMAGE_FLAG: "swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:SDK_20251230_1"

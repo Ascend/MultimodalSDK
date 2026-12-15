@@ -35,8 +35,8 @@ on:
 
 
 jobs:
-  JOB_compile:
-    name: JOB_compile
+  JOB_build:
+    name: JOB_build
     select: selected_by_default
     runs-on: [ self-hosted, arm, cpu=16 ]
     container:
@@ -64,7 +64,7 @@ jobs:
           git clone -b v2.13.6 https://gitcode.com/GitHub_Trending/py/pybind11.git ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/AccSDK/acc_data/3rdparty/pybind/pybind11
           git clone -b release-1.11.0 https://gitcode.com/GitHub_Trending/go/googletest.git ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/AccSDK/acc_data/3rdparty/gtest/googletest
 
-      - name: compile
+      - name: build
         run: |
           set -ex
           echo "ATOMGIT_WORKSPACE=${ATOMGIT_WORKSPACE}"
