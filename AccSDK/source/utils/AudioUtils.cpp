@@ -323,6 +323,16 @@ ErrorCode CheckAudioFormat(const WavFmt& fmt) {
         LogError << "Unsupported bit depth." << GetErrorInfo(ERR_INVALID_PARAM);
         return ERR_INVALID_PARAM;
     }
+
+    if (fmt.numChannels == 0) {
+        LogError << "Invalid channel count: 0" << GetErrorInfo(ERR_INVALID_PARAM);
+        return ERR_INVALID_PARAM;
+    }
+
+    if (fmt.sampleRate == 0) {
+        LogError << "Invalid sample rate: 0" << GetErrorInfo(ERR_INVALID_PARAM);
+        return ERR_INVALID_PARAM;
+    }
     return SUCCESS;
 }
 
@@ -466,9 +476,15 @@ ErrorCode AudioDecode(const char* filePath, AudioData& outputAudioData) {
     std::vector<uint8_t> rawData(fileData.begin() + offset, fileData.begin() + offset + dataSize);
     const uint32_t bytesPerSample = fmt.bitsPerSample / 8;
     const uint32_t numSamples = dataSize / (bytesPerSample * fmt.numChannels);
+    const uint64_t totalSamples = static_cast<uint64_t>(numSamples) * fmt.numChannels;
+    if (totalSamples == 0 || totalSamples > audio_limits::MAX_DECODED_SAMPLES) {
+        LogError << "Decoded sample count " << totalSamples << " exceeds limit " << audio_limits::MAX_DECODED_SAMPLES
+                 << GetErrorInfo(ERR_OUT_OF_RANGE);
+        return ERR_OUT_OF_RANGE;
+    }
 
-    std::vector<float> samples(numSamples * fmt.numChannels);
-    ret = ConvertAudioDataToFloat(rawData, fmt, numSamples * fmt.numChannels, samples);
+    std::vector<float> samples(totalSamples);
+    ret = ConvertAudioDataToFloat(rawData, fmt, static_cast<uint32_t>(totalSamples), samples);
     if (ret != SUCCESS) return ret;
 
     outputAudioData = {std::move(samples), fmt.sampleRate, fmt.numChannels, fmt.bitsPerSample, numSamples};

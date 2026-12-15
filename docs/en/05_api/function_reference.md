@@ -828,6 +828,7 @@ def load_audio(audio_inputs: Union[str, List[str]], sr: Optional[int] = None)
 >- The number of audio files that can be loaded ranges from [1, 128].
 >- The sample rate that you input must be a positive integer in the range [1, 64000].
 >- Multichannel audio is automatically converted to mono audio.
+>- Resource protection: decoded raw samples per file are limited to 64M (about 256MiB); resampled output per file is limited to 256M samples (about 1GiB); total resampled output per batch is limited to 512M samples (about 2GiB), split into a per-file budget based on the batch size. When a limit is exceeded, the API returns an error and logs the actual value and limit.
 
 **Example**
 
