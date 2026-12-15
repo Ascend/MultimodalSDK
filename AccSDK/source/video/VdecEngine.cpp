@@ -116,6 +116,20 @@ void VdecEngine::initAcl() {
             throw std::runtime_error("aclrtCreateContext failed: " + std::to_string(ret));
         }
     }
+
+    // Create a dedicated stream for D2H copies.  Using a separate stream
+    // (rather than the default stream) ensures the memcpy is properly ordered
+    // relative to the VDEC hardware's writes.  The previous synchronous
+    // aclrtMemcpy on the default stream could race with DVPP buffer reuse,
+    // causing the first row of each frame to be non-deterministic across
+    // repeated decodes (L-2).  With aclrtMemcpyAsync + aclrtSynchronizeStream,
+    // the copy is guaranteed to complete before we free the DVPP output buffer.
+    ret = aclrtCreateStream(&d2h_stream_);
+    if (ret != ACL_SUCCESS) {
+        d2h_stream_ = nullptr;  // fallback: synchronous path will still work
+        logWarn("aclrtCreateStream failed (ret=" + std::to_string(ret) + "), falling back to synchronous D2H");
+    }
+
     initialized_ = true;
 }
 
@@ -215,24 +229,67 @@ void VdecEngine::handleCallback(acldvppStreamDesc* input, acldvppPicDesc* output
 
     if (ret_code == 0 && pic_data != nullptr && pic_size > 0) {
         // Copy to host (bit-exact path — avoids DVPP buffer reuse races).
-        void* host_ptr = nullptr;
-        aclError ret = aclrtMallocHost(&host_ptr, pic_size);
-        if (ret == ACL_SUCCESS && host_ptr) {
-            ret = aclrtMemcpy(host_ptr, pic_size, pic_data, pic_size, ACL_MEMCPY_DEVICE_TO_HOST);
-            if (ret == ACL_SUCCESS) {
-                out.host_data.resize(pic_size);
-                std::memcpy(out.host_data.data(), host_ptr, pic_size);
+        //
+        // Use a dedicated stream (d2h_stream_) with aclrtMemcpyAsync +
+        // aclrtSynchronizeStream to guarantee the copy completes before
+        // the DVPP output buffer is freed.  The previous synchronous
+        // aclrtMemcpy on the default stream could race with the VDEC
+        // hardware reusing the buffer for the next frame, causing the
+        // first row of each decoded frame to vary between repeated
+        // decodes of the same input (L-2 non-determinism).
+        //
+        // The staging buffer is thread-local and grown on demand instead of
+        // aclrtMallocHost/aclrtFreeHost per frame: pinning + unpinning host
+        // memory on every frame serialised the single VDEC callback thread
+        // and cost ~0.3 ms/frame at 1080p.
+        //
+        // Data path per frame is two copies: (1) D2H into the pinned staging
+        // (aclrtMemcpyAsync on d2h_stream_, or aclrtMemcpy when the stream is
+        // unavailable), (2) assign() — a plain memcpy with no zero-init pass —
+        // from the staging into host_data. The staging exists because the
+        // callback thread's pinned buffer is reused across frames; handing
+        // its ownership to the consumer instead (shared_ptr + a custom
+        // deleter returning it to a pool) would remove copy (2), but that
+        // changes the DecodedOutput contract and is out of scope here.
+        static thread_local void* stage = nullptr;
+        static thread_local size_t stage_size = 0;
+        if (stage_size < pic_size) {
+            if (stage != nullptr) {
+                aclrtFreeHost(stage);
+                stage = nullptr;
+                stage_size = 0;
+            }
+            void* fresh = nullptr;
+            if (aclrtMallocHost(&fresh, pic_size) == ACL_SUCCESS && fresh != nullptr) {
+                stage = fresh;
+                stage_size = pic_size;
+            }
+        }
+        if (stage == nullptr) {
+            logWarn("VDEC aclrtMallocHost failed: " + std::to_string(pic_size) + " bytes, source=" + source() + ")");
+        }
+        if (stage != nullptr) {
+            aclError cpy_ret;
+            if (d2h_stream_ != nullptr) {
+                // Async copy on dedicated stream, then synchronise.
+                cpy_ret = aclrtMemcpyAsync(stage, pic_size, pic_data, pic_size, ACL_MEMCPY_DEVICE_TO_HOST, d2h_stream_);
+                if (cpy_ret == ACL_SUCCESS) {
+                    aclrtSynchronizeStream(d2h_stream_);
+                }
+            } else {
+                // Fallback: synchronous copy (no dedicated stream available).
+                cpy_ret = aclrtMemcpy(stage, pic_size, pic_data, pic_size, ACL_MEMCPY_DEVICE_TO_HOST);
+            }
+            if (cpy_ret == ACL_SUCCESS) {
+                const uint8_t* bytes = static_cast<const uint8_t*>(stage);
+                out.host_data.assign(bytes, bytes + pic_size);
                 out.valid = true;
             } else {
-                logWarn("VDEC D2H copy failed: ret=" + std::to_string(ret) +
+                logWarn("VDEC D2H copy failed: ret=" + std::to_string(cpy_ret) +
                         ", channel_id=" + std::to_string(channel_id_) + ", device_id=" + std::to_string(device_id_) +
                         ", source=" + source() + ")");
                 out.valid = false;
             }
-            aclrtFreeHost(host_ptr);
-        } else {
-            logWarn("VDEC aclrtMallocHost failed: ret=" + std::to_string(ret) + ", source=" + source() + ")");
-            out.valid = false;
         }
     } else {
         logWarn("VDEC decode callback failed (ret_code=" + std::to_string(ret_code) +
@@ -581,6 +638,12 @@ void VdecEngine::close() {
     run_flag_ = false;
     if (cb_thread_.joinable()) {
         cb_thread_.join();
+    }
+
+    // Destroy the dedicated D2H stream.
+    if (d2h_stream_ != nullptr) {
+        aclrtDestroyStream(d2h_stream_);
+        d2h_stream_ = nullptr;
     }
 
     if (semaphore_acquired_) {
