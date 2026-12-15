@@ -47,6 +47,7 @@ struct aclvdecChannelDesc;
 struct acldvppStreamDesc;
 struct acldvppPicDesc;
 struct aclvdecFrameConfig;
+using aclrtStream = void*;
 
 namespace Acc {
 namespace vdec {
@@ -109,7 +110,8 @@ public:
 
 private:
     // ---- ACL resources ----
-    void* ctx_ = nullptr;  ///< aclrtContext
+    void* ctx_ = nullptr;               ///< aclrtContext
+    aclrtStream d2h_stream_ = nullptr;  ///< dedicated stream for D2H copy (ensures deterministic ordering)
     aclvdecChannelDesc* ch_desc_ = nullptr;
     aclvdecFrameConfig* frame_config_ = nullptr;
     bool channel_created_ = false;

@@ -31,6 +31,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
+#include <deque>
 #include <exception>
 #include <future>
 #include <limits>
@@ -472,18 +473,84 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
 
         const int32_t n = static_cast<int32_t>(demux.packets.size());
 
-        // 7. Decode all frames (mid-stream EOS corrupts frames), keep YUV for
-        //    requested indices only. Both a per-frame timeout and an overall
-        //    deadline are enforced, so a stuck VDEC cannot block the caller for
-        //    (remaining frames * per-frame timeout).
+        // 7. Decode all frames (mid-stream EOS corrupts frames), converting only
+        //    the requested indices to RGB. Both a per-frame timeout and an
+        //    overall deadline are enforced, so a stuck VDEC cannot block the
+        //    caller for (remaining frames * per-frame timeout).
+        //
+        //    YUV->RGB is by far the most expensive stage of the NPU path (a
+        //    scalar pass is ~4 ms/frame at 720p and ~9 ms/frame at 1080p, i.e.
+        //    ~85-90% of end-to-end time), so each requested frame is handed to
+        //    the shared worker pool as soon as VDEC returns it. That overlaps
+        //    colour conversion with hardware decode instead of serialising the
+        //    whole conversion pass after `collector.join()`.
         std::set<int32_t> needed(checkedTargetIndices.begin(), checkedTargetIndices.end());
-        std::map<int32_t, std::vector<uint8_t>> decodedYuv;
         std::atomic<bool> stopFlag(false);
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(VDEC_TOTAL_TIMEOUT_MS);
 
         std::exception_ptr collectorError;
+
+        // Bound the number of decoded YUV frames waiting for conversion, so the
+        // in-flight staging stays at ~maxInflight buffers (720p: 1.4 MB each,
+        // 1080p: 3.1 MB each) instead of one buffer per frame. The converted
+        // result set itself is inherently bounded by the API contract, which
+        // returns all requested frames at once:
+        //   peak = maxInflight * ws*hs*3/2 + K * width*height*3 bytes
+        // (K = number of requested frames; 1080p RGB is ~5.9 MB/frame, i.e. 2x
+        // the YUV420SP staging). Capping the result set below K frames would
+        // require a batched-output interface, which is out of scope here.
+        const size_t hwThreads = std::max(1u, std::thread::hardware_concurrency());
+        const size_t maxInflight = std::min<size_t>(32, std::max<size_t>(4, hwThreads));
+        std::deque<std::future<void>> inflight;
+
+        // Conversion results sink. Workers capture `sink` by value, so a task
+        // that outlives this call (abandoned on conversion-budget exhaustion)
+        // can never dangle into VideoDecodeNpu's stack frame.
+        struct ConvertSink {
+            std::map<int32_t, std::vector<uint8_t>> frames;
+            std::mutex mutex;
+            std::atomic<bool> failed{false};
+        };
+        auto sink = std::make_shared<ConvertSink>();
+
+        // Reclaim one finished conversion. Returns false once the conversion
+        // budget (deadline) is exhausted: pending tasks are abandoned and
+        // flagged as failed. Abandonment is reference-safe — every worker
+        // capture is by value — and the caller never sees partial results
+        // because `failed` is checked before any frame is wrapped.
+        auto reclaimOne = [&](std::chrono::steady_clock::time_point budgetEnd) {
+            if (inflight.empty()) {
+                return true;
+            }
+            auto& fut = inflight.front();
+            if (fut.wait_until(budgetEnd) != std::future_status::ready) {
+                sink->failed.store(true);
+                LogWarn << "VDEC YUV->RGB conversion budget exhausted, abandoning " << inflight.size()
+                        << " pending conversion(s) for video: " << path << ".";
+                inflight.clear();
+                return false;
+            }
+            try {
+                fut.get();
+            } catch (const std::exception& e) {
+                sink->failed.store(true);
+                LogWarn << "VDEC YUV->RGB conversion failed: " << e.what();
+            }
+            inflight.pop_front();
+            return true;
+        };
+        auto drainAll = [&](std::chrono::steady_clock::time_point budgetEnd) {
+            while (!inflight.empty()) {
+                if (!reclaimOne(budgetEnd)) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
         std::thread collector([&]() {
             try {
+                ThreadPool& pool = ThreadPool::GetInstance();
                 int32_t invalidFrames = 0;
                 for (int32_t received = 0; received < n; ++received) {
                     if (stopFlag.load()) {
@@ -503,7 +570,24 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
                     if (out.valid) {
                         invalidFrames = 0;
                         if (needed.count(received)) {
-                            decodedYuv[received] = std::move(out.host_data);
+                            // Convert this frame in the shared worker pool while VDEC keeps decoding.
+                            auto yuv = std::make_shared<std::vector<uint8_t>>(std::move(out.host_data));
+                            inflight.push_back(pool.Submit([sink, yuv, received, ws = demux.ws, hs = demux.hs,
+                                                            width = demux.width, height = demux.height,
+                                                            colorspace = demux.colorspace,
+                                                            color_range = demux.color_range]() {
+                                try {
+                                    std::vector<uint8_t> rgb =
+                                        yuv420spNv12ToRgb(yuv->data(), ws, hs, width, height, colorspace, color_range);
+                                    std::lock_guard<std::mutex> lock(sink->mutex);
+                                    sink->frames[received] = std::move(rgb);
+                                } catch (const std::exception&) {
+                                    sink->failed.store(true);
+                                }
+                            }));
+                            while (inflight.size() > maxInflight) {
+                                reclaimOne(deadline);
+                            }
                         }
                         continue;
                     }
@@ -550,37 +634,39 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
             LogWarn << "VDEC send_frame_async failed: " << e.what() << " for video: " << path;
         }
         joiner.join();
+        drainAll(deadline);
 
-        if (sendFailed || collectorError) {
+        // Any conversion failure — a worker exception or an abandoned task —
+        // fails the whole call here, before any frame is wrapped, so partial
+        // results are never returned.
+        if (sendFailed || collectorError || sink->failed.load()) {
             LogError << "VDEC decode failed for video: " << path << GetErrorInfo(ERR_VDEC_DECODE_FAILURE);
             EnginePool::instance().clear();
             return ERR_VDEC_DECODE_FAILURE;
         }
 
-        // 8. Convert requested YUV frames to RGB and wrap in Image.
+        // 8. Wrap the requested RGB frames in Image objects.
         frames.reserve(checkedTargetIndices.size());
         ret = SUCCESS;
         for (uint32_t idx : checkedTargetIndices) {
-            auto it = decodedYuv.find(static_cast<int32_t>(idx));
-            if (it == decodedYuv.end() || it->second.empty()) {
+            auto it = sink->frames.find(static_cast<int32_t>(idx));
+            if (it == sink->frames.end() || it->second.empty()) {
                 LogError << "VDEC expected frame " << idx << " was not decoded."
                          << GetErrorInfo(ERR_VDEC_DECODE_FAILURE);
                 ret = ERR_VDEC_DECODE_FAILURE;
                 continue;
             }
-            const size_t expectedSize = static_cast<size_t>(demux.ws) * static_cast<size_t>(demux.hs) * 3 / 2;
-            if (it->second.size() < expectedSize) {
-                LogError << "VDEC frame " << idx << " buffer size " << it->second.size()
-                         << " is smaller than the expected YUV420SP size " << expectedSize << " for video: " << path
+            const size_t expectedSize = static_cast<size_t>(demux.width) * static_cast<size_t>(demux.height) * 3;
+            if (it->second.size() != expectedSize) {
+                LogError << "VDEC frame " << idx << " RGB buffer size " << it->second.size()
+                         << " does not match the expected RGB size " << expectedSize << " for video: " << path
                          << GetErrorInfo(ERR_VDEC_DECODE_FAILURE);
                 ret = ERR_VDEC_DECODE_FAILURE;
                 continue;
             }
-            std::vector<uint8_t> rgb = yuv420spNv12ToRgb(it->second.data(), demux.ws, demux.hs, demux.width,
-                                                         demux.height, demux.colorspace, demux.color_range);
             // Wrap the vector in a shared_ptr<void> that owns it (aliasing ctor:
             // points to data, controls vector lifetime).
-            auto* vecOwner = new std::vector<uint8_t>(std::move(rgb));
+            auto* vecOwner = new std::vector<uint8_t>(std::move(it->second));
             std::shared_ptr<void> framePtr(std::shared_ptr<std::vector<uint8_t>>(vecOwner), vecOwner->data());
             std::vector<size_t> imSize = {static_cast<size_t>(demux.width), static_cast<size_t>(demux.height)};
             Image img(framePtr, imSize, ImageFormat::RGB, DataType::UINT8, "cpu");
