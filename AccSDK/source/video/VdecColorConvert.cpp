@@ -1,7 +1,7 @@
 /*
  * -------------------------------------------------------------------------
  *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co.,Ltd.
  *
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
@@ -15,77 +15,79 @@
  * See the Mulan PSL v2 for more details.
  * -------------------------------------------------------------------------
  * Description: YUV420SP (NV12) -> RGB conversion implementation (host, C++).
- *              Uses pre-computed int32 fixed-point coefficients (Q16.16)
- *              and the same shift-then-sum truncation order as FFmpeg
- *              swscale.
+ *              Delegates to FFmpeg swscale exactly like the CPU baseline in
+ *              VideoUtils.cpp, so both decode paths produce the same pixels.
  * Author: ACC SDK
- * Create: 2025
+ * Create: 2026
  * History: NA
  */
 #include "acc/video/VdecColorConvert.h"
 
-#include <algorithm>
-#include <array>
 #include <cstring>
 #include <stdexcept>
+#include <vector>
+
+extern "C" {
+#include <libavutil/pixfmt.h>
+#include <libswscale/swscale.h>
+}
 
 namespace Acc {
 namespace vdec {
 
-// ---- Pre-computed fixed-point coefficients ----
+namespace {
+/// Single-entry per-thread cache: consecutive frames of the same video on the
+/// same worker thread reuse the SwsContext instead of rebuilding the bicubic
+/// filter tables on every call. The scratch buffers (deinterleaved chroma and
+/// the padded swscale destination) live here too, so a 1080p frame no longer
+/// allocates ~7 MB per conversion; they only grow when a larger frame arrives.
+struct SwsCache {
+    int32_t w = 0;
+    int32_t h = 0;
+    SwsContext* ctx = nullptr;
+    std::vector<uint8_t> planes;  ///< planar U/V scratch (ceil(w/2) * ceil(h/2) * 2)
+    std::vector<uint8_t> padded;  ///< swscale destination (64B-aligned pitch * h + tail guard)
 
-static const YuvRgbParams BT709_LIMITED = {76310, 16, 117489, -13975, -34925, 138438};
-static const YuvRgbParams BT601_LIMITED = {76310, 16, 104597, -25675, -53279, 132201};
-static const YuvRgbParams BT2020_LIMITED = {76310, 16, 110014, -12277, -42626, 140363};
-static const YuvRgbParams BT709_FULL = {65536, 0, 103206, -12276, -30679, 121609};
-static const YuvRgbParams BT601_FULL = {65536, 0, 91881, -22553, -46802, 116130};
-static const YuvRgbParams BT2020_FULL = {65536, 0, 96639, -10784, -37444, 123299};
+    SwsCache() = default;
+    SwsCache(const SwsCache&) = delete;
+    SwsCache& operator=(const SwsCache&) = delete;
+    SwsCache(SwsCache&&) = delete;
+    SwsCache& operator=(SwsCache&&) = delete;
 
-std::pair<std::string, std::string> resolveCsCr(int32_t colorspace, int32_t color_range) {
-    std::string cs_name;
-    switch (colorspace) {
-        case CS_BT709:
-            cs_name = "bt709";
-            break;
-        case CS_BT470BG:
-        case CS_SMPTE170M:
-            cs_name = "bt601";
-            break;
-        case CS_BT2020NCL:
-            cs_name = "bt2020";
-            break;
-        default:
-            // Unspecified/unrecognized: fall back to BT.601 to match the FFmpeg
-            // swscale default matrix used by the CPU baseline (see header).
-            cs_name = "bt601";
-            break;
+    ~SwsCache() {
+        if (ctx != nullptr) {
+            sws_freeContext(ctx);
+        }
     }
-    std::string range_name = (color_range == CR_JPEG) ? "full" : "limited";
-    return {cs_name, range_name};
-}
+};
 
-const YuvRgbParams& getYuvRgbParams(const std::string& cs_name, const std::string& range_name) {
-    if (cs_name == "bt709") {
-        return (range_name == "full") ? BT709_FULL : BT709_LIMITED;
-    } else if (cs_name == "bt601") {
-        return (range_name == "full") ? BT601_FULL : BT601_LIMITED;
-    } else if (cs_name == "bt2020") {
-        return (range_name == "full") ? BT2020_FULL : BT2020_LIMITED;
+SwsCache& getOrCreateSwsCache(int32_t w, int32_t h) {
+    static thread_local SwsCache cache;
+    if (cache.ctx != nullptr && cache.w == w && cache.h == h) {
+        return cache;
     }
-    return BT709_LIMITED;  // fallback
+    if (cache.ctx != nullptr) {
+        sws_freeContext(cache.ctx);
+        cache.ctx = nullptr;
+    }
+    // Same setup as the CPU baseline (VideoUtils.cpp): SWS_BICUBIC and no
+    // explicit sws_setColorspaceDetails call, i.e. swscale's default matrix
+    // (BT.601 limited). Stream colorspace/color_range metadata is ignored on
+    // both paths, which is what keeps them identical.
+    //
+    // Input is AV_PIX_FMT_YUV420P (planar), NOT NV12: swscale takes a different
+    // SIMD fast path for packed NV12 input whose rounding differs from the
+    // planar branch the CPU baseline goes through. The caller deinterleaves NV12
+    // into planar buffers so both paths run the identical conversion.
+    cache.ctx =
+        sws_getContext(w, h, AV_PIX_FMT_YUV420P, w, h, AV_PIX_FMT_RGB24, SWS_BICUBIC, nullptr, nullptr, nullptr);
+    if (cache.ctx != nullptr) {
+        cache.w = w;
+        cache.h = h;
+    }
+    return cache;
 }
-
-// ---- YUV420SP (NV12) -> interleaved RGB [H,W,3] ----
-//
-// Optimisation (L-3): process 2x2 pixel blocks to halve UV reads and improve
-// cache locality.  In NV12, each 2x2 luma block shares a single (U,V) pair,
-// so we read U/V once per block instead of once per pixel.  The shift-then-sum
-// truncation order is unchanged, so output is bit-identical to the previous
-// scalar version (and to swscale NEON).
-//
-// __restrict__ qualifiers help the compiler auto-vectorise the inner loop
-// (GCC 13+ and Clang generate SSE2/AVX2 code for the 2-pixel wide row
-// remainder without changing the truncation semantics).
+}  // namespace
 
 std::vector<uint8_t> yuv420spNv12ToRgb(const uint8_t* raw, int32_t ws, int32_t hs, int32_t w, int32_t h,
                                        int32_t colorspace, int32_t color_range) {
@@ -96,92 +98,98 @@ std::vector<uint8_t> yuv420spNv12ToRgb(const uint8_t* raw, int32_t ws, int32_t h
         throw std::invalid_argument(
             "yuv420spNv12ToRgb: invalid dimensions/strides (require w,h > 0 and ws >= w, hs >= h)");
     }
-    auto [cs_name, range_name] = resolveCsCr(colorspace, color_range);
-    const auto& p = getYuvRgbParams(cs_name, range_name);
+    // colorspace/color_range are intentionally ignored: the CPU baseline never
+    // sets colorspace details on its sws context, so swscale always applies its
+    // default (BT.601 limited) regardless of the stream metadata.
+    (void)colorspace;
+    (void)color_range;
 
-    const int32_t y_size = hs * ws;
-    const uint8_t* __restrict__ Y_plane = raw;
-    const uint8_t* __restrict__ UV_plane = raw + y_size;
+    SwsCache& cache = getOrCreateSwsCache(w, h);
+    SwsContext* ctx = cache.ctx;
+    if (ctx == nullptr) {
+        throw std::runtime_error("yuv420spNv12ToRgb: sws_getContext failed");
+    }
 
-    std::vector<uint8_t> rgb(static_cast<size_t>(h) * w * 3);
+    const size_t ySize = static_cast<size_t>(ws) * static_cast<size_t>(hs);
 
-    // Process pairs of rows (row, row+1) that share the same UV row.
-    int32_t row = 0;
-    for (; row + 1 < h; row += 2) {
-        const int32_t uv_row = row / 2;
-        const uint8_t* __restrict__ Y_top = Y_plane + row * ws;
-        const uint8_t* __restrict__ Y_bot = Y_plane + (row + 1) * ws;
-        const uint8_t* __restrict__ UV = UV_plane + uv_row * ws;
-        uint8_t* __restrict__ out_top = rgb.data() + (static_cast<size_t>(row) * w) * 3;
-        uint8_t* __restrict__ out_bot = rgb.data() + (static_cast<size_t>(row + 1) * w) * 3;
-
-        // Process pairs of columns that share the same (U,V) sample.
-        int32_t col = 0;
-        for (; col + 1 < w; col += 2) {
-            const int32_t uv_off = col;  // UV is interleaved [U0,V0,U1,V1,...]
-            const int32_t U = UV[uv_off] - 128;
-            const int32_t V = UV[uv_off + 1] - 128;
-
-            const int32_t U_R = (U * p.cgu) >> 16;
-            const int32_t U_B = (U * p.cbu) >> 16;
-            const int32_t V_R = (V * p.crv) >> 16;
-            const int32_t V_G = (V * p.cgv) >> 16;
-            const int32_t uv_R = V_R;
-            const int32_t uv_G = U_R + V_G;
-            const int32_t uv_B = U_B;
-
-            // 4 pixels in the 2x2 block: (top-left, top-right, bot-left, bot-right)
-            for (int32_t dy = 0; dy < 2; ++dy) {
-                const uint8_t* Y_row = (dy == 0) ? Y_top : Y_bot;
-                uint8_t* out_row = (dy == 0) ? out_top : out_bot;
-                for (int32_t dx = 0; dx < 2; ++dx) {
-                    const int32_t Y16 = Y_row[col + dx] - p.y_off;
-                    const int32_t Y_term = (Y16 * p.cy) >> 16;
-                    const int32_t R = Y_term + uv_R;
-                    const int32_t G = Y_term + uv_G;
-                    const int32_t B = Y_term + uv_B;
-                    const size_t idx = (static_cast<size_t>(col + dx)) * 3;
-                    out_row[idx] = static_cast<uint8_t>(std::clamp(R, 0, 255));
-                    out_row[idx + 1] = static_cast<uint8_t>(std::clamp(G, 0, 255));
-                    out_row[idx + 2] = static_cast<uint8_t>(std::clamp(B, 0, 255));
-                }
-            }
+    // The Y plane is read in place (stride-cropped); the interleaved UV plane is
+    // deinterleaved into planar U and V so swscale runs the same planar
+    // conversion branch as the CPU baseline.
+    //
+    // 4:2:0 chroma geometry follows swscale's ceil semantics: the plane is
+    // ceil(w/2) x ceil(h/2) samples. Truncating with w/2 / h/2 dropped the last
+    // chroma column and row for odd sizes, and — because the deinterleaved
+    // planes are packed at that same width — desynchronised the row stride from
+    // the buffer, shifting every following chroma row.
+    const size_t cW = (static_cast<size_t>(w) + 1) / 2;
+    const size_t cH = (static_cast<size_t>(h) + 1) / 2;
+    // The device NV12 buffer holds ws*hs bytes of Y plus a chroma plane of
+    // ws*hs/2 bytes, i.e. hs/2 rows of ws bytes; both ceils above fit in it
+    // because ws is 16-aligned and hs is even, but reject callers that hand over
+    // a tighter buffer than the padding-free layout.
+    if (static_cast<size_t>(hs) / 2 < cH || static_cast<size_t>(ws) / 2 < cW) {
+        throw std::invalid_argument("yuv420spNv12ToRgb: strides too small for the chroma plane");
+    }
+    // Scratch buffers are reused per thread (see SwsCache) instead of being
+    // allocated per frame: a 1080p frame used to allocate ~1 MB for the chroma
+    // planes plus ~6.2 MB for the padded destination on every conversion, which
+    // multiplied by maxInflight conversions dominated peak memory.
+    cache.planes.resize(cW * cH * 2);
+    uint8_t* uPlane = cache.planes.data();
+    uint8_t* vPlane = cache.planes.data() + cW * cH;
+    const uint8_t* uv = raw + ySize;
+    for (size_t row = 0; row < cH; ++row) {
+        const uint8_t* src = uv + row * static_cast<size_t>(ws);
+        uint8_t* dstU = uPlane + row * cW;
+        uint8_t* dstV = vPlane + row * cW;
+        size_t col = 0;
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+        // Two UV pairs per 32-bit load (bytes U0 V0 U1 V1), written back as a
+        // 16-bit U pair and a 16-bit V pair: half as many loads and stores as
+        // the byte-by-byte deinterleave.
+        for (; col + 1 < cW; col += 2) {
+            uint32_t uv_pair = 0;
+            std::memcpy(&uv_pair, src + 2 * col, sizeof(uv_pair));
+            const uint16_t u_pair = static_cast<uint16_t>((uv_pair & 0x000000FFu) | ((uv_pair >> 8) & 0x0000FF00u));
+            const uint16_t v_pair =
+                static_cast<uint16_t>(((uv_pair >> 8) & 0x000000FFu) | ((uv_pair >> 16) & 0x0000FF00u));
+            std::memcpy(dstU + col, &u_pair, sizeof(u_pair));
+            std::memcpy(dstV + col, &v_pair, sizeof(v_pair));
         }
-        // Handle odd column remainder (single pixel, same UV row).
-        if (col < w) {
-            const int32_t U = UV[col] - 128;
-            const int32_t V = UV[col + 1] - 128;
-            for (int32_t dy = 0; dy < 2; ++dy) {
-                const uint8_t* Y_row = (dy == 0) ? Y_top : Y_bot;
-                uint8_t* out_row = (dy == 0) ? out_top : out_bot;
-                const int32_t Y16 = Y_row[col] - p.y_off;
-                const int32_t Y_term = (Y16 * p.cy) >> 16;
-                const size_t idx = (static_cast<size_t>(col)) * 3;
-                out_row[idx] = static_cast<uint8_t>(std::clamp(Y_term + ((V * p.crv) >> 16), 0, 255));
-                out_row[idx + 1] =
-                    static_cast<uint8_t>(std::clamp(Y_term + ((U * p.cgu) >> 16) + ((V * p.cgv) >> 16), 0, 255));
-                out_row[idx + 2] = static_cast<uint8_t>(std::clamp(Y_term + ((U * p.cbu) >> 16), 0, 255));
-            }
+#endif
+        for (; col < cW; ++col) {
+            dstU[col] = src[2 * col];
+            dstV[col] = src[2 * col + 1];
         }
     }
-    // Handle odd row remainder (single row).
-    if (row < h) {
-        const int32_t uv_row = row / 2;
-        const uint8_t* __restrict__ Y_cur = Y_plane + row * ws;
-        const uint8_t* __restrict__ UV = UV_plane + uv_row * ws;
-        uint8_t* __restrict__ out_cur = rgb.data() + (static_cast<size_t>(row) * w) * 3;
-        for (int32_t col = 0; col < w; ++col) {
-            const int32_t uv_off = (col / 2) * 2;
-            const int32_t U = UV[uv_off] - 128;
-            const int32_t V = UV[uv_off + 1] - 128;
-            const int32_t Y16 = Y_cur[col] - p.y_off;
-            const int32_t Y_term = (Y16 * p.cy) >> 16;
-            const size_t idx = (static_cast<size_t>(col)) * 3;
-            out_cur[idx] = static_cast<uint8_t>(std::clamp(Y_term + ((V * p.crv) >> 16), 0, 255));
-            out_cur[idx + 1] =
-                static_cast<uint8_t>(std::clamp(Y_term + ((U * p.cgu) >> 16) + ((V * p.cgv) >> 16), 0, 255));
-            out_cur[idx + 2] = static_cast<uint8_t>(std::clamp(Y_term + ((U * p.cbu) >> 16), 0, 255));
-        }
+
+    // swscale's SIMD paths may write a few bytes past the logical end of each
+    // output row; when the destination stride equals the row size exactly (w*3)
+    // the LAST row overruns the buffer and corrupts the adjacent heap chunk
+    // (observed: glibc "corrupted size vs. prev_size" -> SIGABRT inside this
+    // function). Use a padded, aligned stride plus a tail guard, then copy the
+    // logical w*3 bytes of each row into an exactly-sized result.
+    const size_t dstRow = static_cast<size_t>(w) * 3;
+    const size_t dstPitch = (dstRow + 63) & ~static_cast<size_t>(63);  // 64B aligned
+    cache.padded.resize(dstPitch * static_cast<size_t>(h) + 64);
+    uint8_t* padded = cache.padded.data();
+    const uint8_t* srcData[4] = {raw, uPlane, vPlane, nullptr};
+    const int srcStride[4] = {ws, static_cast<int>(cW), static_cast<int>(cW), 0};
+    uint8_t* dstData[4] = {padded, nullptr, nullptr, nullptr};
+    const int dstStride[4] = {static_cast<int>(dstPitch), 0, 0, 0};
+
+    // A failed conversion must fail the frame, not return an all-zero (black)
+    // image that the caller would treat as valid. The CPU baseline
+    // (VideoUtils.cpp) fails on a negative return as well.
+    const int scaled = sws_scale(ctx, srcData, srcStride, 0, h, dstData, dstStride);
+    if (scaled < 0) {
+        throw std::runtime_error("yuv420spNv12ToRgb: sws_scale failed");
+    }
+
+    std::vector<uint8_t> rgb(dstRow * static_cast<size_t>(h));
+    for (int32_t row = 0; row < h; ++row) {
+        std::memcpy(rgb.data() + static_cast<size_t>(row) * dstRow, padded + static_cast<size_t>(row) * dstPitch,
+                    dstRow);
     }
     return rgb;
 }

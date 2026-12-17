@@ -1,7 +1,7 @@
 /*
  * -------------------------------------------------------------------------
  *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co.,Ltd.
  *
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
@@ -16,7 +16,7 @@
  * -------------------------------------------------------------------------
  * Description: FFmpeg C API demux + AVCC->Annex-B + SPS/PPS implementation.
  * Author: ACC SDK
- * Create: 2025
+ * Create: 2026
  * History: NA
  */
 #include "acc/video/VdecDemuxer.h"
@@ -317,155 +317,6 @@ void demuxVideoClose(DemuxContext* c) {
     if (c->pkt) av_packet_free(&c->pkt);
     if (c->fmt_ctx) avformat_close_input(&c->fmt_ctx);
     delete c;
-}
-
-// ---- Full demux ----
-
-int32_t demuxVideo(const std::string& path, DemuxResult& result) {
-    AVFormatContext* fmt_ctx = nullptr;
-
-    // 1. Open input file.
-    int ret = avformat_open_input(&fmt_ctx, path.c_str(), nullptr, nullptr);
-    if (ret < 0) return ret;
-
-    // 2. Retrieve stream information.
-    ret = avformat_find_stream_info(fmt_ctx, nullptr);
-    if (ret < 0) {
-        avformat_close_input(&fmt_ctx);
-        return ret;
-    }
-
-    // 3. Find the video stream.
-    int video_idx = -1;
-    for (unsigned i = 0; i < fmt_ctx->nb_streams; ++i) {
-        if (fmt_ctx->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
-            video_idx = static_cast<int>(i);
-            break;
-        }
-    }
-    if (video_idx < 0) {
-        avformat_close_input(&fmt_ctx);
-        return AVERROR(EINVAL);
-    }
-
-    AVStream* stream = fmt_ctx->streams[video_idx];
-    AVCodecParameters* codecpar = stream->codecpar;
-
-    // 4. Extract metadata.
-    result.width = codecpar->width;
-    result.height = codecpar->height;
-    result.ws = alignUp(result.width, 16);
-    result.hs = alignUp(result.height, 2);
-    result.colorspace = codecpar->color_space;
-    result.color_range = codecpar->color_range;
-
-    // Codec name + enType.
-    std::string codec_name;
-    if (codecpar->codec_id == AV_CODEC_ID_H264) {
-        codec_name = "h264";
-    } else if (codecpar->codec_id == AV_CODEC_ID_HEVC) {
-        codec_name = "hevc";
-    } else {
-        avformat_close_input(&fmt_ctx);
-        return AVERROR(EINVAL);
-    }
-    result.en_type = getEnType(codec_name, codecpar->profile);
-
-    // Average FPS.
-    if (stream->avg_frame_rate.den > 0) {
-        result.metadata.average_fps = av_q2d(stream->avg_frame_rate);
-    } else {
-        result.metadata.average_fps = 25.0;
-    }
-
-    // Duration.
-    if (stream->duration > 0 && stream->time_base.den > 0) {
-        result.metadata.duration_seconds = static_cast<double>(stream->duration) * av_q2d(stream->time_base);
-    } else if (fmt_ctx->duration > 0) {
-        result.metadata.duration_seconds = static_cast<double>(fmt_ctx->duration) / AV_TIME_BASE;
-    }
-
-    result.metadata.codec = codec_name;
-    result.metadata.width = result.width;
-    result.metadata.height = result.height;
-
-    // 5. Extract SPS/PPS from extradata.
-    if (codecpar->extradata && codecpar->extradata_size > 0) {
-        if (codec_name == "hevc") {
-            result.sps_pps = extractHevcSpsPps(codecpar->extradata, codecpar->extradata_size);
-        } else {
-            result.sps_pps = extractSpsPps(codecpar->extradata, codecpar->extradata_size);
-        }
-    }
-
-    // 6. Determine NALU length size from extradata (AVCC: byte 4 & 0x03 + 1).
-    int length_sz = 4;
-    if (codecpar->extradata && codecpar->extradata_size >= 5 && codec_name == "h264") {
-        length_sz = (codecpar->extradata[4] & 0x03) + 1;
-    }
-    // HEVC hvcC: byte 21 & 0x03 + 1.
-    if (codecpar->extradata && codecpar->extradata_size >= 22 && codec_name == "hevc") {
-        length_sz = (codecpar->extradata[21] & 0x03) + 1;
-    }
-
-    // 7. Demux all packets.
-    AVPacket* pkt = av_packet_alloc();
-    if (!pkt) {
-        avformat_close_input(&fmt_ctx);
-        return AVERROR(ENOMEM);
-    }
-    bool first_packet = true;
-
-    while (av_read_frame(fmt_ctx, pkt) >= 0) {
-        if (pkt->stream_index != video_idx) {
-            av_packet_unref(pkt);
-            continue;
-        }
-        if (pkt->dts == AV_NOPTS_VALUE) {
-            av_packet_unref(pkt);
-            continue;
-        }
-
-        // AVCC -> Annex-B.
-        std::vector<uint8_t> nal = avccToAnnexB(pkt->data, pkt->size, length_sz);
-        if (nal.empty()) {
-            av_packet_unref(pkt);
-            continue;
-        }
-
-        // Prepend SPS/PPS to the first packet.
-        if (first_packet && !result.sps_pps.empty()) {
-            std::vector<uint8_t> combined;
-            combined.reserve(result.sps_pps.size() + nal.size());
-            combined = result.sps_pps;
-            combined.insert(combined.end(), nal.begin(), nal.end());
-            nal = std::move(combined);
-            first_packet = false;
-        }
-
-        // PTS in seconds.
-        double pts = 0.0;
-        if (pkt->pts != AV_NOPTS_VALUE && stream->time_base.den > 0) {
-            pts = static_cast<double>(pkt->pts) * av_q2d(stream->time_base);
-        }
-
-        NalPacket np;
-        np.data = std::move(nal);
-        np.pts_seconds = pts;
-        result.packets.push_back(std::move(np));
-
-        av_packet_unref(pkt);
-    }
-
-    // Keep num_frames semantics identical to the streaming path (container
-    // estimate: nb_frames, else duration * fps); fall back to the actual packet
-    // count only when the estimate is unavailable.
-    int64_t num_frames = estimateNumFrames(stream);
-    result.metadata.num_frames = (num_frames >= 0) ? num_frames : static_cast<int64_t>(result.packets.size());
-
-    av_packet_free(&pkt);
-    avformat_close_input(&fmt_ctx);
-    return 0;
 }
 
 }  // namespace vdec

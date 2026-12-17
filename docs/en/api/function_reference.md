@@ -713,7 +713,7 @@ def video_decode(video_path: str | bytes, device: str | bytes, frame_indices: se
 |Parameter|Data Type|Optional/Required|Description|
 |--|--|--|--|
 |video_path|str \| bytes|Required|Path of the video file to decode. Currently only MP4 files are supported, and the resolution supports 480P to 4K.|
-|device|str \| bytes|Required|Decode device. Currently only `cpu` is supported.|
+|device|str \| bytes|Required|Decode device. Supports `cpu` and `npu` (Ascend VDEC hardware decode, degrades to CPU decode when hardware is unavailable).|
 |frame_indices|set|Optional|Video frame IDs to decode.|
 |sample_num|int|Optional|Total number of frames expected after decoding.|
 

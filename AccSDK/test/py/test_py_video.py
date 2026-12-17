@@ -22,10 +22,8 @@ Create: 2025
 History: NA
 """
 
-
 import os
 import sys
-import ctypes
 from accsdk_pytest import BaseTestCase
 import acc
 
@@ -34,6 +32,7 @@ VALID_VIDEO_ABSOLUTE_PATH = os.path.abspath("../../data/videos/video_1min_30fps.
 VIDEO_PATH_WITHOUT_VIDEO_STREAM = b"../../data/videos/test_acc.mp4"
 DEVICE_CPU = b"cpu"
 DEVICE_NPU = b"npu"
+DEVICE_INVALID = b"gpu"
 EXPECTED_WIDTH = 1920
 EXPECTED_HEIGHT = 1080
 VIDEO_DECODED_FORMAT = 12
@@ -100,17 +99,28 @@ class TestPyVideo(BaseTestCase):
             self.assertEqual(frame.height, EXPECTED_HEIGHT)
             self.assertEqual(frame.format, VIDEO_DECODED_FORMAT)
 
-    def test_video_decode_device_npu_invalid(self):
+    def test_video_decode_device_invalid(self):
         target_indices = {0, 1, 2, 10, 22, 200}
         os.chmod(VALID_VIDEO_PATH, 0o440)
         with self.assertRaises(RuntimeError):
-            acc.video_decode(VALID_VIDEO_PATH, DEVICE_NPU, target_indices, 20)
+            acc.video_decode(VALID_VIDEO_PATH, DEVICE_INVALID, target_indices, 20)
+
+    def test_video_decode_device_npu(self):
+        target_indices = {0, 1, 2}
+        os.chmod(VALID_VIDEO_PATH, 0o440)
+        frames = acc.video_decode(VALID_VIDEO_PATH, DEVICE_NPU, target_indices)
+        self.assertEqual(len(frames), len(target_indices))
+        for frame in frames:
+            self.assertEqual(frame.width, EXPECTED_WIDTH)
+            self.assertEqual(frame.height, EXPECTED_HEIGHT)
+            self.assertEqual(frame.format, VIDEO_DECODED_FORMAT)
 
     def test_video_decode_target_indices_out_of_range_border(self):
         target_indices = {0, 1, 2, 10, 22, 1802}
         os.chmod(VALID_VIDEO_PATH, 0o440)
         with self.assertRaises(RuntimeError):
             acc.video_decode(VALID_VIDEO_PATH, DEVICE_CPU, target_indices, 20)
+
 
 if __name__ == '__main__':
     failed = TestPyVideo.run_tests()

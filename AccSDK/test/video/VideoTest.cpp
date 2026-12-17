@@ -231,6 +231,24 @@ TEST_F(VideoTest, VideoDecodeOnCpu_ShouldReturnFailed_WhenPathIsNullptr) {
     int ret = VideoDecode(nullptr, DEVICE_CPU, frames, targetIndices, 20);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
+
+TEST_F(VideoTest, VideoDecodeOnNpu_ShouldReturnSuccess_WhenRealHwDecode) {
+    std::vector<Image> frames;
+    // Do not depend on the chmod side effect of the preceding CPU test: this
+    // case must control the permissions of its own input.
+    chmod(validVideoPath_.c_str(), 0440);
+    // Real VDEC hardware decode: sample three explicit indices (start / middle /
+    // late) and check the decoded resolution and pixel format.
+    std::set<uint32_t> targetIndices = {0, 10, 100};
+    ErrorCode ret = VideoDecode(validVideoPath_.c_str(), DEVICE_NPU, frames, targetIndices, 3);
+    EXPECT_EQ(ret, SUCCESS);
+    EXPECT_EQ(frames.size(), targetIndices.size());
+    for (const auto& frame : frames) {
+        EXPECT_EQ(frame.Width(), EXPECTED_WIDTH);
+        EXPECT_EQ(frame.Height(), EXPECTED_HEIGHT);
+        EXPECT_EQ(frame.Format(), ImageFormat::RGB);
+    }
+}
 }  // namespace
 
 int main(int argc, char* argv[]) {

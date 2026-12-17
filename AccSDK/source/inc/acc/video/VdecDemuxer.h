@@ -1,7 +1,7 @@
 /*
  * -------------------------------------------------------------------------
  *  This file is part of the MultimodalSDK project.
- * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co.,Ltd.
  *
  * MultimodalSDK is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
@@ -17,7 +17,7 @@
  * Description: FFmpeg C API demux + AVCC->Annex-B conversion + SPS/PPS
  *              extraction for VDEC hardware decode.
  * Author: ACC SDK
- * Create: 2025
+ * Create: 2026
  * History: NA
  */
 #ifndef ACC_VDEC_DEMUXER_H
@@ -43,7 +43,6 @@ struct NalPacket {
 
 /// Result of demuxing a video file.
 struct DemuxResult {
-    std::vector<NalPacket> packets;
     VideoStreamMetadata metadata;
     int32_t en_type = 0;      ///< VDEC enType
     int32_t colorspace = 2;   ///< FFmpeg AVColorSpace
@@ -92,13 +91,6 @@ int32_t demuxVideoReadPacket(DemuxContext* ctx, NalPacket& pkt);
 
 /// Close and free the handle.  Safe to call with a null ctx.
 void demuxVideoClose(DemuxContext* ctx);
-
-/// Demux a video file: open with FFmpeg, extract metadata + SPS/PPS,
-/// convert all packets to Annex-B.
-/// @param path   Video file path.
-/// @param result Output: packets, metadata, SPS/PPS, enType.
-/// @return 0 on success, non-zero ACL/FFmpeg error code.
-int32_t demuxVideo(const std::string& path, DemuxResult& result);
 
 }  // namespace vdec
 }  // namespace Acc
