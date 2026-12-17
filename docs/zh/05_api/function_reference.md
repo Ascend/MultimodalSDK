@@ -718,7 +718,7 @@ def video_decode(video_path: str | bytes, device: str | bytes, frame_indices: se
 |参数名|数据类型|可选/必选|说明|
 |--|--|--|--|
 |video_path|str \| bytes|必选|解码视频路径，当前仅支持 mp4 格式文件，分辨率支持 480P-4K。|
-|device|str \| bytes|必选|解码设备，当前仅支持 cpu。|
+|device|str \| bytes|必选|解码设备，支持 cpu 和 npu（Ascend VDEC 硬件解码，硬件不可用时回退到 CPU 解码）。|
 |frame_indices|set|可选|期望解码的视频帧 ID。|
 |sample_num|int|可选|期望解码后获取的总帧数。|
 

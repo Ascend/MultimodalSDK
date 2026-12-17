@@ -72,6 +72,16 @@ constexpr int64_t DEFAULT_HBM_RESERVE_MB = 512;
 #define ENABLE_DVPP_INTERFACE
 #include "acl/acl.h"
 
+// Compatibility: aclrtGetPhyDevIdByLogicDevId is missing from older CANN
+// headers. Declare it weak (if the header already declares it, this adds the
+// weak attribute) so such toolchains still compile; physicalDeviceKey() checks
+// the symbol for null and falls back to the visible-device token when the
+// runtime library does not export it either.
+#if defined(__GNUC__)
+extern "C" aclError aclrtGetPhyDevIdByLogicDevId(const int32_t logicDevId, int32_t* const phyDevId)
+    __attribute__((weak));
+#endif
+
 namespace Acc {
 namespace vdec {
 
@@ -530,9 +540,12 @@ std::string VdecChannelAlloc::physicalDeviceKey(int32_t device_id) {
     // file.  (aclrtGetPhyDevIdByLogicDevId treats device_id as a logical index
     // relative to the visible-device list, matching the env parsing below.)
     int32_t physical_id = -1;
-    if (aclrtGetPhyDevIdByLogicDevId(device_id, &physical_id) == ACL_SUCCESS && physical_id >= 0) {
+#if defined(__GNUC__)
+    if (aclrtGetPhyDevIdByLogicDevId != nullptr &&
+        aclrtGetPhyDevIdByLogicDevId(device_id, &physical_id) == ACL_SUCCESS && physical_id >= 0) {
         return "npu" + std::to_string(physical_id);
     }
+#endif
     // ACL not initialized: fall back to the visible-device token (physical
     // ids/UUIDs, independent of the logical index).  All participating
     // processes must then use the same ASCEND_*_VISIBLE_DEVICES form.
@@ -769,6 +782,10 @@ bool VdecChannelAlloc::checkHbmAvailable(int32_t device_id, int64_t needed_bytes
     struct DeviceRestore {
         bool active;
         int32_t device;
+        DeviceRestore(const DeviceRestore&) = delete;
+        DeviceRestore& operator=(const DeviceRestore&) = delete;
+        DeviceRestore(DeviceRestore&&) = delete;
+        DeviceRestore& operator=(DeviceRestore&&) = delete;
         ~DeviceRestore() {
             if (active && aclrtSetDevice(device) != ACL_SUCCESS) {
                 logWarn("HBM check: failed to restore ACL device " + std::to_string(device));

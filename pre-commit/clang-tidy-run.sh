@@ -123,6 +123,8 @@ add_system_include "${ACC_SDK}/opensource/libjpeg-turbo/include"
 add_system_include "${ACC_SDK}/opensource/FFmpeg/include"
 add_system_include "${ACC_SDK}/opensource/soxr/include"
 add_system_include "${ACC_SDK}/acc_data/3rdparty/pybind/pybind11/include"
+add_system_include "${ACC_SDK}/acc_data/3rdparty/gtest/googletest/googletest/include"
+add_system_include "${ACC_SDK}/acc_data/3rdparty/gtest/googletest/googlemock/include"
 
 # Locate acl/acl.h across CANN 8/9 layouts and install roots.
 acl_include=""

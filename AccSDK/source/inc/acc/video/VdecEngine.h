@@ -59,13 +59,15 @@ public:
     /// @param device_id  NPU device id (logical, mapped by ASCEND_RT_VISIBLE_DEVICES).
     /// @param channel_id VDEC channel id; -1 = auto-allocate via file lock.
     /// @throws NPUResourceBusy if device slots are full.
-    VdecEngine(int32_t device_id = 0, int32_t channel_id = -1, int32_t max_retries = 3);
+    explicit VdecEngine(int32_t device_id = 0, int32_t channel_id = -1, int32_t max_retries = 3);
 
     /// Destructor: calls close().
     ~VdecEngine();
 
     VdecEngine(const VdecEngine&) = delete;
     VdecEngine& operator=(const VdecEngine&) = delete;
+    VdecEngine(VdecEngine&&) = delete;
+    VdecEngine& operator=(VdecEngine&&) = delete;
 
     /// Create (or recreate) the VDEC channel at a fixed max resolution.
     /// Subsequent videos with smaller resolution reuse the channel buffer
@@ -94,6 +96,13 @@ public:
     /// @return DecodedOutput; .valid==false on timeout or decode error.
     DecodedOutput getResult(int32_t timeout_ms = 30000);
 
+    /// Wake a thread blocked in getResult() without enqueuing a result.
+    /// Lets the consumer re-evaluate its own termination condition (e.g. "all
+    /// sent frames consumed and the stream is closed") immediately instead of
+    /// blocking until the per-frame timeout expires. Does not affect ordering:
+    /// a queued output is still returned before the wake-up is observed.
+    void wakeResultWaiter();
+
     /// Release the concurrency semaphore slot (keep channel alive for TLS reuse).
     void releaseConcurrencySlot();
 
@@ -114,6 +123,13 @@ private:
     aclrtStream d2h_stream_ = nullptr;  ///< dedicated stream for D2H copy (ensures deterministic ordering)
     aclvdecChannelDesc* ch_desc_ = nullptr;
     aclvdecFrameConfig* frame_config_ = nullptr;
+    /// Every EOS descriptor sent to VDEC. They are owned by the engine and
+    /// released only once no callback can reference them any more (channel
+    /// teardown with the in-flight count at zero, or close() after the callback
+    /// thread has been joined). A second sendEos() must NOT free the previous
+    /// descriptor: its callback may still be in flight.
+    std::mutex eos_mu_;
+    std::vector<acldvppStreamDesc*> eos_descs_;
     bool channel_created_ = false;
     bool initialized_ = false;
 
@@ -125,10 +141,16 @@ private:
     std::condition_variable cb_start_cv_;
     bool cb_started_ = false;
 
+    // ---- In-flight frame accounting (sent but callback not yet delivered) ----
+    std::atomic<int> inflight_frames_{0};
+    std::mutex drain_mu_;
+    std::condition_variable drain_cv_;
+
     // ---- Output queue (thread-safe) ----
     std::mutex out_mu_;
     std::condition_variable out_cv_;
     std::queue<DecodedOutput> out_queue_;
+    bool wake_pending_ = false;  ///< set by wakeResultWaiter(), consumed by getResult()
 
     // ---- Decode parameters ----
     int32_t device_id_ = 0;
@@ -156,6 +178,9 @@ private:
     static void vdecCallback(acldvppStreamDesc* input, acldvppPicDesc* output, void* user_data);
     void handleCallback(acldvppStreamDesc* input, acldvppPicDesc* output);
     void cleanupResources();
+    /// Destroy all EOS descriptors retained by sendEos(). Must only be called
+    /// when no callback can still reference them.
+    void releaseEosDescs();
     std::string source() const {
         std::lock_guard<std::mutex> lk(src_mu_);
         return source_;

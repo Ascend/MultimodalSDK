@@ -28,8 +28,7 @@
 
 #include "PyImage.h"
 
-namespace PyAcc
-{
+namespace PyAcc {
 
 /**
  * @brief Basic metadata of a video file (no decoding involved).
@@ -38,8 +37,7 @@ namespace PyAcc
  *       PyVideo.cpp keeps the internal type out of the Python API,
  *       same pattern as PyImage vs Acc::Image.
  */
-struct VideoInfo
-{
+struct VideoInfo {
     double fps;          // average frame rate, frames per second
     int64_t nFrames;     // total frame count
     double durationSec;  // duration in seconds, stream duration preferred, container duration as fallback
@@ -49,7 +47,7 @@ struct VideoInfo
  * @brief Python interface entry for video decode
  *
  * @param path Input video path
- * @param device video decode device, support "cpu".
+ * @param device video decode device, support "cpu" (FFmpeg) and "npu" (Ascend VDEC hardware decode).
  * @param frameIndices expected retained frame indices, range from 0 to max index of video frame.
  * @param sampleNum expected retained frame nums, range from 0 to max nums of video frame, priority lower than
  * frameIndices

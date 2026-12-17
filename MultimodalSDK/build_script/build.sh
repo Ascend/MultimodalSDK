@@ -161,6 +161,8 @@ if [[ "${BUILD_ARGS[*]}" == *"test"* ]]; then
     # its UTs (test/long_video_service/test_api.py) need the FastAPI stack. The same bounds
     # are declared in service/requirements.txt for deployments.
     pip3 install "fastapi>=0.100.0" "uvicorn>=0.23.0" "httpx>=0.24.0"
+    # Video-quality distribution scorer tests depend on SciPy (declared in extras_require["quality"]).
+    pip3 install "scipy>=1.10.0"
     WHL_FILE=$(find "${A_ROOT_DIR}/dist" -name "*.whl" | head -n 1)
     if [ -z "$WHL_FILE" ]; then
         echo "[ERROR] whl package not found!"

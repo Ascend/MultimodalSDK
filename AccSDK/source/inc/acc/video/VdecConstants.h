@@ -19,7 +19,7 @@
  *              color enums so output is bit-compatible with the reference
  *              implementation.
  * Author: ACC SDK
- * Create: 2025
+ * Create: 2026
  * History: NA
  */
 #ifndef ACC_VDEC_CONSTANTS_H

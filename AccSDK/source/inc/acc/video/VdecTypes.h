@@ -16,7 +16,7 @@
 * -------------------------------------------------------------------------
  * Description: Data types for VDEC hardware video decode.
  * Author: ACC SDK
- * Create: 2025
+ * Create: 2026
  * History: NA
  */
 #ifndef ACC_VDEC_TYPES_H

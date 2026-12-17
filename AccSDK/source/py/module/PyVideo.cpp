@@ -20,29 +20,54 @@
  * History: NA
  */
 
+// clang-format off
+// Python.h must be included before any system header.
+#include <Python.h>
+
 #include "PyVideo.h"
 
 #include "acc/ErrorCode.h"
 #include "acc/image/Image.h"
 #include "acc/video/Video.h"
+// clang-format on
 
-namespace PyAcc
-{
+namespace PyAcc {
+
+namespace {
+// Release the GIL for the duration of a blocking native call and restore it on
+// every exit path (including exceptions). Without this the calling Python
+// thread keeps the GIL while it blocks in the C++ decode (e.g. joining the
+// YUV->RGB collector thread), which prevents VDEC worker threads from taking
+// the GIL to run the log callback and deadlocks/hangs the decode.
+class ScopedGilRelease {
+public:
+    ScopedGilRelease() : state_(PyEval_SaveThread()) {}
+    ~ScopedGilRelease() { PyEval_RestoreThread(state_); }
+    ScopedGilRelease(const ScopedGilRelease&) = delete;
+    ScopedGilRelease& operator=(const ScopedGilRelease&) = delete;
+    ScopedGilRelease(ScopedGilRelease&&) = delete;
+    ScopedGilRelease& operator=(ScopedGilRelease&&) = delete;
+
+private:
+    PyThreadState* state_;
+};
+}  // namespace
 
 std::vector<Image> video_decode(const char* path, const char* device, const std::set<uint32_t>& frameIndices,
-                                int sampleNum)
-{
+                                int sampleNum) {
     std::vector<Acc::Image> accImageResult;
-    auto ret = Acc::VideoDecode(path, device, accImageResult, frameIndices, sampleNum);
-    if (ret != 0)
+    Acc::ErrorCode ret;
     {
+        ScopedGilRelease allowThreads;
+        ret = Acc::VideoDecode(path, device, accImageResult, frameIndices, sampleNum);
+    }
+    if (ret != 0) {
         throw std::runtime_error("Failed to decode video, please see above log for detail.");
     }
 
     std::vector<Image> result;
     result.reserve(accImageResult.size());
-    for (auto& accImage : accImageResult)
-    {
+    for (auto& accImage : accImageResult) {
         Image pyImage;
         pyImage.SetImage(accImage);
         result.push_back(std::move(pyImage));
@@ -50,12 +75,10 @@ std::vector<Image> video_decode(const char* path, const char* device, const std:
     return result;
 }
 
-VideoInfo video_info(const char* path)
-{
+VideoInfo video_info(const char* path) {
     Acc::VideoInfo accVideoInfo{};
     auto ret = Acc::GetVideoInfo(path, accVideoInfo);
-    if (ret != 0)
-    {
+    if (ret != 0) {
         throw std::runtime_error("Failed to get video info, please see above log for detail.");
     }
 

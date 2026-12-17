@@ -36,6 +36,7 @@
 #include <future>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <variant>
@@ -129,6 +130,8 @@ public:
 
     ThreadJoiner(const ThreadJoiner&) = delete;
     ThreadJoiner& operator=(const ThreadJoiner&) = delete;
+    ThreadJoiner(ThreadJoiner&&) = delete;
+    ThreadJoiner& operator=(ThreadJoiner&&) = delete;
 
 private:
     std::thread& thread_;
@@ -377,16 +380,23 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
     using namespace vdec;
     frames.clear();
 
-    // 1. Demux the video (FFmpeg -> Annex-B NAL packets + metadata + SPS/PPS).
+    // 1. Open the video and extract metadata + SPS/PPS (no per-packet read yet).
+    //    Streaming demux: packets are read + AVCC->Annex-B converted one at a
+    //    time inside the send loop (step 7), so the per-packet conversion
+    //    overlaps VDEC hardware decode instead of running as a serial prefix
+    //    that leaves the engine idle.
     DemuxResult demux;
+    DemuxContext* dctx = nullptr;
     int32_t demuxRet = 0;
     try {
-        demuxRet = demuxVideo(path, demux);
+        demuxRet = demuxVideoOpen(path, &dctx, demux);
     } catch (const std::exception& e) {
         LogError << "VDEC demux failed: " << e.what() << GetErrorInfo(ERR_FFMPEG_COMMON_FAILURE);
         return ERR_FFMPEG_COMMON_FAILURE;
     }
-    if (demuxRet != 0) {
+    // Close the demux handle on every exit path below, early returns included.
+    const std::unique_ptr<DemuxContext, void (*)(DemuxContext*)> dctxGuard(dctx, &demuxVideoClose);
+    if (demuxRet != 0 || dctx == nullptr) {
         LogError << "VDEC demux failed for video: " << path << GetErrorInfo(ERR_FFMPEG_COMMON_FAILURE);
         return ERR_FFMPEG_COMMON_FAILURE;
     }
@@ -403,16 +413,13 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
     }
 
     // 3. Check target frame indices (reuse the shared validation logic).
-    //    The metadata frame count is estimated from nb_frames or duration*fps, which can exceed the
-    //    number of demuxed packets for VFR / fragmented mp4. Validate against the smaller of both so
-    //    the accepted index range matches the frames actually fed to VDEC.
-    const int64_t estimatedFrames = demux.metadata.num_frames;
-    const int64_t packetFrames = static_cast<int64_t>(demux.packets.size());
-    if (estimatedFrames != packetFrames) {
-        LogWarn << "VDEC frame count mismatch for video: " << path << ", estimated " << estimatedFrames << ", packets "
-                << packetFrames << ".";
-    }
-    uint32_t nFrames = static_cast<uint32_t>(std::min<int64_t>(estimatedFrames, packetFrames));
+    //    In streaming mode the frame count can only come from the container
+    //    metadata (nb_frames, else duration*fps), which can exceed the frames
+    //    actually fed to VDEC for VFR / fragmented mp4. The collector keeps
+    //    consuming until the packet stream is drained, so an over-estimate
+    //    cannot stall the decode; an index beyond the real packet count is
+    //    reported as ERR_OUT_OF_RANGE once the stream is drained (step 7).
+    uint32_t nFrames = static_cast<uint32_t>(demux.metadata.num_frames);
     std::set<uint32_t> checkedTargetIndices = targetIndices;
     auto ret = CheckTargetFrameIndices(nFrames, checkedTargetIndices, sampleNum);
     if (ret != SUCCESS) {
@@ -471,7 +478,12 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
                              FORMAT_YUV_SEMIPLANAR_420, demux.colorspace, demux.color_range);
         engine->setSource(path);
 
-        const int32_t n = static_cast<int32_t>(demux.packets.size());
+        // Streaming demux: the frame count is only known from the header up
+        // front, so the real packet stream is tracked while sending (sentCount /
+        // sendDone) and the collector below consumes exactly the frames that
+        // were sent.
+        std::atomic<int32_t> sentCount{0};
+        std::atomic<bool> sendDone{false};
 
         // 7. Decode all frames (mid-stream EOS corrupts frames), converting only
         //    the requested indices to RGB. Both a per-frame timeout and an
@@ -495,10 +507,15 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
         // 1080p: 3.1 MB each) instead of one buffer per frame. The converted
         // result set itself is inherently bounded by the API contract, which
         // returns all requested frames at once:
-        //   peak = maxInflight * ws*hs*3/2 + K * width*height*3 bytes
-        // (K = number of requested frames; 1080p RGB is ~5.9 MB/frame, i.e. 2x
-        // the YUV420SP staging). Capping the result set below K frames would
-        // require a batched-output interface, which is out of scope here.
+        //   peak = maxInflight * ws*hs*3/2
+        //        + K * width*height*3
+        //        + T * (ceil(w/2)*ceil(h/2)*2 + align64(w*3)*h + 64)
+        // where K = number of requested frames (1080p RGB is ~5.9 MB/frame,
+        // i.e. 2x the YUV420SP staging) and T = number of conversion worker
+        // threads, each holding the reusable thread_local chroma + padded
+        // swscale scratch in SwsCache (~7 MB at 1080p for the worst-case
+        // thread). Capping the result set below K frames would require a
+        // batched-output interface, which is out of scope here.
         const size_t hwThreads = std::max(1u, std::thread::hardware_concurrency());
         const size_t maxInflight = std::min<size_t>(32, std::max<size_t>(4, hwThreads));
         std::deque<std::future<void>> inflight;
@@ -552,8 +569,13 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
             try {
                 ThreadPool& pool = ThreadPool::GetInstance();
                 int32_t invalidFrames = 0;
-                for (int32_t received = 0; received < n; ++received) {
-                    if (stopFlag.load()) {
+                for (int32_t received = 0; !stopFlag.load(); ++received) {
+                    // Exit once the packet stream is fully sent and every sent
+                    // frame has been consumed: the header estimate (nFrames) is
+                    // only used for index validation, so a mismatch between it
+                    // and the actual stream neither truncates nor stalls.
+                    if (sendDone.load(std::memory_order_acquire) &&
+                        received >= sentCount.load(std::memory_order_acquire)) {
                         break;
                     }
                     const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -565,6 +587,12 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
                         stopFlag = true;
                         break;
                     }
+                    // The producer calls wakeResultWaiter() as soon as the packet
+                    // stream is closed, so a wait that outlives the last sent
+                    // frame returns immediately (see the sendDone check above)
+                    // instead of sitting out the full per-frame timeout. Polling
+                    // with a short timeout here would instead count every poll as
+                    // a decode failure and trip VDEC_MAX_INVALID_FRAMES.
                     const int32_t waitMs = static_cast<int32_t>(std::min<int64_t>(VDEC_FRAME_TIMEOUT_MS, remaining));
                     auto out = engine->getResult(waitMs);
                     if (out.valid) {
@@ -618,23 +646,54 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
         // The joiner guarantees the collector is joined on every exit path below.
         ThreadJoiner joiner(collector);
         bool sendFailed = false;
+        bool streamDrained = false;
         try {
-            for (int32_t i = 0; i < n; ++i) {
-                if (stopFlag.load()) {
-                    break;
-                }
-                engine->sendFrameAsync(demux.packets[i].data.data(), demux.packets[i].data.size());
+            // Stream packets to VDEC as they are read + AVCC->Annex-B converted,
+            // so reading the next packet overlaps the current hardware decode.
+            // sendFrameAsync copies each NAL to the device before returning, so
+            // pkt.data can be released at the next iteration.
+            NalPacket pkt;
+            int32_t readRet = 0;
+            while (!stopFlag.load() && (readRet = demuxVideoReadPacket(dctx, pkt)) == 0) {
+                engine->sendFrameAsync(pkt.data.data(), pkt.data.size());
+                sentCount.fetch_add(1, std::memory_order_release);
+            }
+            // readRet == 1 is demux EOF: every packet of the stream was fed to
+            // VDEC, so sentCount is the authoritative frame count. Any other
+            // exit (read error, collector abort) is handled as a failure below.
+            streamDrained = (readRet == 1);
+            if (readRet < 0) {
+                // A read error mid-stream means the input is corrupt/truncated;
+                // fail the call instead of returning a partial result.
+                sendFailed = true;
+                stopFlag = true;
+                LogWarn << "VDEC demux read failed: ret=" << readRet << ", frames sent: " << sentCount.load()
+                        << " for video: " << path;
             }
             if (!stopFlag.load()) {
                 engine->sendEos();
             }
+            sendDone.store(true, std::memory_order_release);
+            // Publish the wake-up after sendDone: a collector already blocked in
+            // getResult() for a frame that will never arrive re-evaluates the
+            // exit condition right away instead of sleeping out the per-frame
+            // timeout. Publishing it before sendDone would only cost one
+            // spurious poll.
+            engine->wakeResultWaiter();
         } catch (const std::exception& e) {
             sendFailed = true;
             stopFlag = true;
+            sendDone.store(true, std::memory_order_release);
+            engine->wakeResultWaiter();
             LogWarn << "VDEC send_frame_async failed: " << e.what() << " for video: " << path;
         }
         joiner.join();
         drainAll(deadline);
+
+        if (sentCount.load() != static_cast<int32_t>(nFrames)) {
+            LogWarn << "VDEC frame count mismatch for video: " << path << ", metadata " << nFrames << ", packets sent "
+                    << sentCount.load() << ".";
+        }
 
         // Any conversion failure — a worker exception or an abandoned task —
         // fails the whole call here, before any frame is wrapped, so partial
@@ -643,6 +702,20 @@ ErrorCode VideoDecodeNpu(const char* path, std::vector<Image>& frames, const std
             LogError << "VDEC decode failed for video: " << path << GetErrorInfo(ERR_VDEC_DECODE_FAILURE);
             EnginePool::instance().clear();
             return ERR_VDEC_DECODE_FAILURE;
+        }
+
+        // CheckTargetFrameIndices validated against the header estimate, which
+        // can exceed the packets actually fed to VDEC (VFR / fragmented mp4).
+        // Now that the real packet count is known, an index beyond it is an
+        // out-of-range request — the same contract the CPU path reports — not a
+        // decode failure of a frame that never existed.
+        const int32_t actualFrames = sentCount.load(std::memory_order_acquire);
+        if (streamDrained && !checkedTargetIndices.empty() &&
+            static_cast<int64_t>(*checkedTargetIndices.rbegin()) >= actualFrames) {
+            LogError << "Target frame idx must be in the range of [0, " << actualFrames << "), but get idx "
+                     << *checkedTargetIndices.rbegin() << " for video: " << path << GetErrorInfo(ERR_OUT_OF_RANGE);
+            EnginePool::instance().clear();
+            return ERR_OUT_OF_RANGE;
         }
 
         // 8. Wrap the requested RGB frames in Image objects.
