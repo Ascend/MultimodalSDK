@@ -11,13 +11,28 @@
 # See the Mulan PSL v2 for more details.
 from typing import List, Tuple, Optional, Union
 from pathlib import Path
+from collections.abc import Iterable, Mapping, MappingView, Set
+import os
 
 from .._impl import acc as _acc
 from .util import _ensure_bytes
 from .tensor_wrapper import Tensor
 
+AudioPath = str | bytes | os.PathLike[str]
 
-def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[Path], bool]:
+
+def _to_audio_path(value) -> Path:
+    """Normalize a path-like audio input to pathlib.Path."""
+    if isinstance(value, bytes):
+        return Path(os.fsdecode(value))
+    if isinstance(value, os.PathLike):
+        return Path(os.fspath(value))
+    if isinstance(value, str):
+        return Path(value)
+    raise TypeError("audio_inputs must be a path string, bytes, os.PathLike, or an iterable of these")
+
+
+def _normalize_audio_inputs(audio_inputs: Union[AudioPath, Iterable[AudioPath]]) -> Tuple[List[Path], bool]:
     """
     Normalize audio_inputs into a list of wav file Paths.
 
@@ -28,8 +43,8 @@ def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[P
     paths: List[Path] = []
     is_single_file: bool = False
 
-    if isinstance(audio_inputs, str):
-        path = Path(audio_inputs)
+    if isinstance(audio_inputs, (str, bytes, os.PathLike)):
+        path = _to_audio_path(audio_inputs)
 
         if path.is_dir():
             wav_files = sorted(
@@ -50,15 +65,19 @@ def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[P
         else:
             raise ValueError(f"Path is neither file nor directory: {path}")
 
-    elif isinstance(audio_inputs, list):
-        if not audio_inputs:
-            raise ValueError("audio_inputs list is empty")
+    elif isinstance(audio_inputs, Iterable):
+        if isinstance(audio_inputs, (Mapping, MappingView, Set)):
+            raise TypeError(
+                "audio_inputs must be an ordered iterable of paths; "
+                f"unordered container {type(audio_inputs).__name__} is not supported"
+            )
+        items = list(audio_inputs)
+        if not items:
+            raise ValueError("audio_inputs must not be empty")
 
         paths = []
-        for item in audio_inputs:
-            if not isinstance(item, str):
-                raise TypeError("audio_inputs list must contain only str")
-            file_path = Path(item)
+        for item in items:
+            file_path = _to_audio_path(item)
             if not file_path.is_file():
                 raise ValueError(f"Not a file: {file_path}")
             if file_path.suffix.lower() != ".wav":
@@ -67,22 +86,24 @@ def _normalize_audio_inputs(audio_inputs: Union[str, List[str]]) -> Tuple[List[P
         is_single_file = False
 
     else:
-        raise TypeError(f"audio_inputs must be str or List[str], got {type(audio_inputs).__name__}")
+        raise TypeError("audio_inputs must be a path string, bytes, os.PathLike, or an iterable of these")
 
     return paths, is_single_file
 
 
 def load_audio(
-    audio_inputs: Union[str, List[str]], sr: Optional[int] = None
+    audio_inputs: Union[AudioPath, Iterable[AudioPath]], sr: Optional[int] = None
 ) -> Union[Tuple[Tensor, int], List[Tuple[Tensor, int]]]:
     """
     Unified audio loading interface.
 
     - Single file -> calls load_audio -> returns (Tensor, sr)
-    - List of files or directory -> calls load_audio_batch -> returns list of (Tensor, sr)
+    - Iterable of files or directory -> calls load_audio_batch -> returns list of (Tensor, sr);
+      a single-element iterable still returns a batch list
 
     Args:
-        audio_inputs: str | bytes | Path | iterable of these
+        audio_inputs: path-like value (str / bytes / os.PathLike) or an ordered iterable of them.
+            Unordered containers such as set, frozenset and dict are rejected.
         sr: Optional sample rate
 
     Returns:
