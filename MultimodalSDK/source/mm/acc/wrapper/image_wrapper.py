@@ -275,7 +275,18 @@ class Image:
         except ImportError as e:
             raise ImportError(f"Please install pillow firstly, error: {e}") from e
 
+        np = _import_optional("numpy")
         img_arr = self.numpy()
+        image_format = self.format
+        if image_format == ImageFormat.BGR:
+            img_arr = img_arr[..., ::-1]
+        elif image_format == ImageFormat.RGB_PLANAR:
+            img_arr = img_arr.transpose(1, 2, 0)
+        elif image_format == ImageFormat.BGR_PLANAR:
+            img_arr = img_arr[::-1].transpose(1, 2, 0)
+        elif image_format != ImageFormat.RGB:
+            raise ValueError(f"Unsupported ImageFormat for pillow(): {image_format}")
+        img_arr = np.ascontiguousarray(img_arr)
         return PImage.fromarray(img_arr, _SUPPORT_PILLOW_MODE)
 
     def crop(

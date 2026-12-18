@@ -272,6 +272,36 @@ class TestImage(unittest.TestCase):
         self.assertEqual(pillow_image.width, IM_WIDTH)
         self.assertEqual(pillow_image.height, IM_HEIGHT)
 
+    def test_image_to_pillow_converts_bgr_and_planar_to_rgb(self):
+        rgb = np.zeros((IM_HEIGHT, IM_WIDTH, THREE_CHANNEL), dtype=np.uint8)
+        rgb[..., 0] = 200
+        rgb[..., 1] = 100
+        rgb[..., 2] = 50
+        bgr = rgb[..., ::-1].copy()
+        cases = (
+            (ImageFormat.RGB, rgb),
+            (ImageFormat.BGR, bgr),
+            (ImageFormat.RGB_PLANAR, rgb.transpose(2, 0, 1).copy()),
+            (ImageFormat.BGR_PLANAR, bgr.transpose(2, 0, 1).copy()),
+        )
+        for image_format, arr in cases:
+            with self.subTest(image_format=image_format):
+                image = mm.Image.from_numpy(np.ascontiguousarray(arr), image_format)
+                pillow_image = image.pillow()
+                self.assertEqual(pillow_image.mode, SUPPORT_MODE)
+                self.assertTrue(np.array_equal(np.array(pillow_image), rgb))
+
+    def test_image_to_pillow_should_fail_with_unsupported_format(self):
+        class _UnsupportedFormatImage:
+            format = "UNSUPPORTED"
+
+            @staticmethod
+            def numpy():
+                return np.zeros((IM_HEIGHT, IM_WIDTH, THREE_CHANNEL), dtype=np.uint8)
+
+        with self.assertRaisesRegex(ValueError, "Unsupported ImageFormat for pillow"):
+            Image.pillow(_UnsupportedFormatImage())
+
     def test_pillow_to_image_and_numpy_to_image_should_same(self):
         np_arr = np.random.randint(0, 256, (HEIGHT_840, WIDTH_960, THREE_CHANNEL), dtype=np.uint8)
 
