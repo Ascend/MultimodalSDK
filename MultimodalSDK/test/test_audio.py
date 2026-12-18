@@ -11,6 +11,7 @@
 # See the Mulan PSL v2 for more details.
 import os
 import unittest
+from pathlib import Path
 
 from mm import load_audio
 
@@ -110,8 +111,54 @@ class TestAudio(unittest.TestCase):
             load_audio(INVALID_AUDIO_PATH, self.sample_rate)
 
     def test_load_audio_from_empty_list_should_fail(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "audio_inputs must not be empty"):
             load_audio([], self.sample_rate)
+
+    def test_load_audio_from_pathlib_path_should_success(self):
+        os.chmod(VALID_AUDIO_PATH, 0o440)
+        tensor, sample_rate = load_audio(Path(VALID_AUDIO_PATH), self.sample_rate)
+
+        self.assertEqual(len(tensor.shape), 1)
+        self.assertEqual(sample_rate, self.sample_rate)
+        self.assertGreater(tensor.shape[0], 0)
+
+    def test_load_audio_from_bytes_path_should_success(self):
+        os.chmod(VALID_AUDIO_PATH, 0o440)
+        tensor, sample_rate = load_audio(VALID_AUDIO_PATH.encode(), self.sample_rate)
+
+        self.assertEqual(len(tensor.shape), 1)
+        self.assertEqual(sample_rate, self.sample_rate)
+        self.assertGreater(tensor.shape[0], 0)
+
+    def test_load_audio_batch_from_iterable_of_paths_should_success(self):
+        os.chmod(VALID_AUDIO_PATH, 0o440)
+        files = (Path(VALID_AUDIO_PATH), VALID_AUDIO_PATH.encode())
+        results = load_audio(files, self.sample_rate)
+
+        self.assertIsInstance(results, list)
+        self.assertEqual(len(results), 2)
+        for item in results:
+            tensor, sr = item
+            self.assertEqual(len(tensor.shape), 1)
+            self.assertEqual(sr, self.sample_rate)
+
+    def test_load_audio_with_invalid_iterable_item_should_fail(self):
+        with self.assertRaises(TypeError):
+            load_audio([VALID_AUDIO_PATH, 12345], self.sample_rate)
+
+    def test_load_audio_with_unordered_container_should_fail(self):
+        mapping = {"audio": VALID_AUDIO_PATH}
+        unordered_inputs = (
+            {VALID_AUDIO_PATH},
+            frozenset({VALID_AUDIO_PATH}),
+            mapping,
+            mapping.keys(),
+            mapping.values(),
+        )
+        for audio_inputs in unordered_inputs:
+            with self.subTest(audio_inputs=type(audio_inputs).__name__):
+                with self.assertRaisesRegex(TypeError, "unordered container"):
+                    load_audio(audio_inputs, self.sample_rate)
 
 
 if __name__ == "__main__":
