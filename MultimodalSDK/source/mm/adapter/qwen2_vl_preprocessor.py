@@ -108,12 +108,19 @@ class ImageConstraints:
 def _smart_resize(height: int, width: int, factor: int, min_pixels: int, max_pixels: int) -> [int, int]:
     """Resize height and width smartly based on constraints.
 
+    Note:
+        ``max_pixels`` is a soft upper bound. In the shrink branch each side is clamped to at least ``factor``
+        (same as the upstream HuggingFace ``transformers`` ``smart_resize``), so for extreme aspect ratios the
+        returned ``h_bar * w_bar`` can exceed ``max_pixels``: ``_smart_resize(28, 2800, 28, 4, 1024)`` returns
+        ``(28, 308)``, i.e. ``28 * 308 = 8624 > 1024``. Callers that need a hard cap must validate the returned
+        size themselves.
+
     Args:
         height (int): Input height.
         width (int): Input width.
         factor (int): Resize factor, must divide both height and width.
-        min_pixels (int): Minimum allowed pixels.
-        max_pixels (int): Maximum allowed pixels.
+        min_pixels (int): Target minimum allowed pixels.
+        max_pixels (int): Target maximum allowed pixels (soft upper bound, see Note).
 
     Returns:
         tuple[int, int]: New (height, width).
@@ -131,8 +138,10 @@ def _smart_resize(height: int, width: int, factor: int, min_pixels: int, max_pix
     w_bar = round(width / factor) * factor
     if h_bar * w_bar > max_pixels:
         beta = math.sqrt((height * width) / max_pixels)
-        h_bar = math.floor(height / beta / factor) * factor
-        w_bar = math.floor(width / beta / factor) * factor
+        # 与上游 transformers smart_resize 保持一致：缩小后至少保留一个 factor 的边长，
+        # 否则极端长宽比会把高度/宽度塌到 0（详见关联 Issue）
+        h_bar = max(factor, math.floor(height / beta / factor) * factor)
+        w_bar = max(factor, math.floor(width / beta / factor) * factor)
     elif h_bar * w_bar < min_pixels:
         beta = math.sqrt(min_pixels / (height * width))
         h_bar = math.ceil(height * beta / factor) * factor
@@ -601,6 +610,8 @@ class MultimodalQwen2VLImageProcessor(Qwen2VLImageProcessor):
                 - Flattened patches.
                 - Grid dimensions (T,H,W).
         """
+        # 极端长宽比下 _smart_resize 可能略超 cons.max_pixels（见其 docstring，与上游 transformers 一致）。
+        # 下游 Qwen2VLProcessor.Preprocess 只按 (w, h) 切 patch，不校验 max_pixels，故此处无需二次封顶。
         h, w = _smart_resize(
             images[0].height, images[0].width, cons.patch_size * cons.merge_size, cons.min_pixels, cons.max_pixels
         )

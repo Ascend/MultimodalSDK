@@ -23,10 +23,40 @@ from mm import adapter as _mm_adapter
 if _mm_adapter.AVAILABLE:
     from mm import Image, ImageFormat
     from mm import MultimodalQwen2VLImageProcessor
-    from mm.adapter.qwen2_vl_preprocessor import _check_image, ImageConstraints
+    from mm.adapter.qwen2_vl_preprocessor import _check_image, _smart_resize, ImageConstraints
 else:
     Image = ImageFormat = MultimodalQwen2VLImageProcessor = None
-    _check_image = ImageConstraints = None
+    _check_image = _smart_resize = ImageConstraints = None
+
+
+@unittest.skipIf(
+    not _mm_adapter.AVAILABLE,
+    "adapter仅适用于vLLM 4以前的版本（transformers 4.x），当前环境不可用",
+)
+class Test_SmartResize(unittest.TestCase):
+    """_smart_resize 缩小分支的边界用例：极端长宽比不得把边长归零。"""
+
+    FACTOR = 28
+
+    def test_shrink_branch_keeps_min_side(self):
+        # 旧实现 floor 后无下界，28x2800 会塌成 (0, 308)；修复后至少保留一个 factor，
+        # 与上游 transformers smart_resize 的 max(factor, ...) 保持一致
+        for height, width in ((28, 2800), (56, 5600), (30, 3000)):
+            h_bar, w_bar = _smart_resize(height, width, self.FACTOR, 4, 1024)
+            self.assertGreaterEqual(h_bar, self.FACTOR, f"{height}x{width} -> {h_bar}x{w_bar}")
+            self.assertGreaterEqual(w_bar, self.FACTOR, f"{height}x{width} -> {h_bar}x{w_bar}")
+            self.assertEqual(h_bar % self.FACTOR, 0)
+            self.assertEqual(w_bar % self.FACTOR, 0)
+
+    def test_shrink_branch_output_exact_value(self):
+        # 直接钉死修复后的输出：高度不再为 0，宽度与修复前一致
+        self.assertEqual(_smart_resize(28, 2800, self.FACTOR, 4, 2048), (28, 448))
+
+    def test_shrink_branch_max_pixels_is_soft_bound(self):
+        # max_pixels 为软上界：极端长宽比下为保证边长 >= factor，返回像素数可超过 max_pixels（与上游一致）
+        h_bar, w_bar = _smart_resize(28, 2800, self.FACTOR, 4, 1024)
+        self.assertEqual((h_bar, w_bar), (28, 308))
+        self.assertGreater(h_bar * w_bar, 1024)
 
 
 @unittest.skipIf(
