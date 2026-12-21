@@ -27,6 +27,7 @@
 #include <array>
 
 #include "common/balance.h"
+#include "common/utility.h"
 #include "operator/operator.h"
 #include "pipeline/workspace/workspace.h"
 #include "tensor/tensor_image.h"
@@ -43,6 +44,12 @@ constexpr int CURR_PIX = 1;
 constexpr int RIGHT_LOWER = 2;
 constexpr int RIGHT_LOWER2 = 3;
 
+// CalcPixBilinear 临时缓冲区的分配字节数：按 ACCDATA_ALIGN_SIZE 向上取整，满足 C11 §7.22.3.1
+// 对 aligned_alloc(alignment, size) 的约束（size 须为 alignment 的整数倍）。
+// 注意 AlignUp() 会取到下一个块，返回值可能比精确字节数多出最多一个 ACCDATA_ALIGN_SIZE 块，
+// 与仓内其余 aligned_alloc 调用保持一致。
+inline uint64_t CalcPixBilinearScratchBytes(int64_t tw, uint64_t elemSize) { return AlignUp(tw * ROW_CNT, elemSize); }
+
 template <typename T>
 struct CalcPixParams {
     int sw;
@@ -58,7 +65,14 @@ struct CalcPixParams {
 template <typename T>
 void CalcPixBilinear(CalcPixParams<T> param, std::array<std::vector<T>, 2ULL> lambdas,
                      std::array<std::vector<int>, 2ULL> iws, const T* srcPtr, T* dstPtr, AccDataErrorCode& errCode) {
-    T* space4UpperLowerValue = reinterpret_cast<T*>(aligned_alloc(256, param.tw * ROW_CNT * sizeof(T)));
+    // C11 §7.22.3.1 requires the size passed to aligned_alloc() to be an integral
+    // multiple of the alignment. Reuse the repository-wide ACCDATA_ALIGN_SIZE constant
+    // instead of the hard-coded 256 so that the two arguments can never disagree.
+    // CalcPixBilinearScratchBytes() returns a multiple of ACCDATA_ALIGN_SIZE, and is at
+    // most one ACCDATA_ALIGN_SIZE block larger than the exact byte count (AlignUp() rounds
+    // up to the next block), matching the other aligned_alloc() call sites in this repository.
+    T* space4UpperLowerValue =
+        reinterpret_cast<T*>(aligned_alloc(ACCDATA_ALIGN_SIZE, CalcPixBilinearScratchBytes(param.tw, sizeof(T))));
     if (space4UpperLowerValue == nullptr) {
         ACCDATA_ERROR("In torch bilinar alloc space failed.");
         errCode = AccDataErrorCode::H_SINGLEOP_ERROR;

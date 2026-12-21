@@ -19,6 +19,7 @@
 #include "interface/accdata_tensor.h"
 #include "interface/logger.h"
 #include "operator/image/resize_crop.h"
+#include "operator/image/resize_torch_kernel.h"
 #include "operator/op_spec.h"
 #include "pipeline/workspace/workspace.h"
 #include "random"
@@ -104,6 +105,34 @@ TEST_F(TestResizeCrop, TestRunSuccessBilinearInterpolation)  // 运行成功无�
     auto &output = workspace->GetOutput(0, errCode);
     EXPECT_EQ(errCode, AccDataErrorCode::H_OK);
     EXPECT_EQ(output[0].Layout(), TensorLayout::NCHW);
+}
+
+// 目标宽度 336：size = 336 * 2 * sizeof(float) = 2688，不是原硬编码 alignment 256 的整数倍
+// （2688 % 256 = 128），覆盖 CalcPixBilinear 的非对齐宽度路径。
+// 注意：glibc 的 aligned_alloc 不校验 size 与 alignment 的倍数关系，修复前该用例同样会通过，
+// 因此它只保证该路径不崩溃；对齐约束由 TestBilinearScratchBytesAligned 看护。
+TEST_F(TestResizeCrop, TestRunSuccessBilinearNonAlignedWidth)  // 目标宽度非 32 对齐倍数
+{
+    opSpec->AddArg<std::vector<int64_t>>("crop", {336LL, 336LL});
+    PrepareWorkSpace<float>();
+    ResizeCrop resizeCrop(*opSpec);
+    EXPECT_EQ(resizeCrop.Run(*workspace), AccDataErrorCode::H_OK);
+    auto errCode = AccDataErrorCode::H_OK;
+    auto &output = workspace->GetOutput(0, errCode);
+    EXPECT_EQ(errCode, AccDataErrorCode::H_OK);
+    EXPECT_EQ(output[0].Layout(), TensorLayout::NCHW);
+}
+
+// 断言 CalcPixBilinear 的分配字节数满足 aligned_alloc 的 size/alignment 约束（C11 §7.22.3.1）：
+// 修复前为 aligned_alloc(256, tw * ROW_CNT * sizeof(T))，336 * 2 * 4 = 2688 不满足 2688 % 256 == 0。
+// glibc 不校验该约束，故必须直接断言尺寸计算，而不能只靠 Run() 是否返回 H_OK。
+TEST_F(TestResizeCrop, TestBilinearScratchBytesAligned)  // 分配字节数为 ACCDATA_ALIGN_SIZE 的整数倍
+{
+    for (int64_t tw : {336, 448, 1024}) {
+        uint64_t bytes = CalcPixBilinearScratchBytes(tw, sizeof(float));
+        EXPECT_EQ(bytes % ACCDATA_ALIGN_SIZE, 0U);
+        EXPECT_GE(bytes, static_cast<uint64_t>(tw) * ROW_CNT * sizeof(float));
+    }
 }
 
 TEST_F(TestResizeCrop, TestRunSuccessBicubicInterpolation)  // 运行成功无报错，插值类型Bicubic
