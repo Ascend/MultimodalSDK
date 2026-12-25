@@ -6,7 +6,7 @@ on:
       multimodalsdk_branch:
         description: 'MultimodalSDK 源码分支'
         type: string
-        default: 'master_nightly'
+        default: 'master'
       image_version:
         description: 'MultimodalSDK 版本号'
         type: string
@@ -91,7 +91,7 @@ stages:
       # ---- euler ----
       euler_image_910b_arm:
         name: euler_image_910b_arm
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.multimodalsdk_branch }}/docker/Dockerfile.910b.openEuler
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-torch_npu${{ jobs.pre_env.outputs.torchnpu_version }}-910b-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}-aarch64
@@ -110,7 +110,7 @@ stages:
       # ---- ubuntu ----
       ubuntu_image_910b_arm:
         name: ubuntu_image_910b_arm
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.multimodalsdk_branch }}/docker/Dockerfile.910b.ubuntu
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-torch_npu${{ jobs.pre_env.outputs.torchnpu_version }}-910b-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}-aarch64
