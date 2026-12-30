@@ -34,7 +34,7 @@ jobs:
   JOB_build:
     name: JOB_build
     select: selected_by_default
-    runs-on: [ self-hosted, "${{ inputs.runs_on_arch }}", cpu=32 ]
+    runs-on: [ self-hosted, default, "${{ inputs.runs_on_arch }}", cpu=32 ]
     container:
       image: ${{ inputs.IMAGE_FLAG }}
       options: --user root
@@ -96,8 +96,8 @@ jobs:
           find ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/ -name *.run
           cp -p -f -r ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/output/Ascend*_linux-aarch64.run "${artifact_directory}/"
           echo "上传whl包"
-          ls -al ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/${{ inputs.servicename }}/output
-          cp -p -f -r ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/${{ inputs.servicename }}/output/*.whl "${artifact_directory}/"
+          ls -al ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/MultimodalSDK/output
+          cp -p -f -r ${ATOMGIT_WORKSPACE}/${{ inputs.servicename }}/MultimodalSDK/output/*.whl "${artifact_directory}/"
           ls -al "${artifact_directory}"
 
           echo '执行clangtidy检测'

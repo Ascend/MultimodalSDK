@@ -131,7 +131,6 @@ stages:
             env:
               SKIP: clang-tidy
 
-
       SCA:
         permissions:
           repository: read
