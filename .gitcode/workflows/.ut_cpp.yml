@@ -34,7 +34,7 @@ jobs:
   JOB_compile:
     name: JOB_compile
     select: selected_by_default
-    runs-on: [ self-hosted, "${{ inputs.runs_on_arch }}", cpu=32 ]
+    runs-on: [ self-hosted, default, "${{ inputs.runs_on_arch }}", cpu=32 ]
     container:
       image: ${{ inputs.IMAGE_FLAG }}
       options: --user root
